@@ -1,0 +1,8 @@
+{
+  "name": "Remix مدار بريس | Madar Press",
+  "description": "منصة إخبارية رقمية جزائرية شاملة تغطي الشأن الوطني والمحلي والدولي بمهنية وموضوعية.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

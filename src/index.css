@@ -1,0 +1,172 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-editorial: "Readex Pro", "IBM Plex Sans Arabic", "Plus Jakarta Sans", sans-serif;
+  --font-tifinagh: "Noto Sans Tifinagh", "Plus Jakarta Sans", sans-serif;
+  --font-latin: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-chinese: "Noto Sans SC", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-editorial {
+    font-family: var(--font-editorial);
+  }
+
+  :focus-visible {
+    outline: 2px solid #0284c7;
+    outline-offset: 2px;
+  }
+}
+
+.comfort-sepia {
+  background-color: #f6efe2 !important;
+  color: #2c2419 !important;
+}
+
+.comfort-sepia .sepia-card {
+  background-color: #fbf6eb !important;
+  border-color: #e4d7be !important;
+  color: #2c2419 !important;
+}
+
+.lang-font-ar {
+  font-family: var(--font-sans);
+}
+.lang-font-ar h1,
+.lang-font-ar h2,
+.lang-font-ar h3,
+.lang-font-ar .font-editorial {
+  font-family: var(--font-editorial);
+}
+
+.lang-font-zgh_tifinagh,
+.lang-font-zgh_tifinagh h1,
+.lang-font-zgh_tifinagh h2,
+.lang-font-zgh_tifinagh h3,
+.lang-font-zgh_tifinagh .font-editorial {
+  font-family: var(--font-tifinagh);
+}
+
+.lang-font-zgh_latin,
+.lang-font-en,
+.lang-font-fr,
+.lang-font-es,
+.lang-font-tr,
+.lang-font-zgh_latin h1,
+.lang-font-zgh_latin h2,
+.lang-font-zgh_latin .font-editorial,
+.lang-font-en h1,
+.lang-font-en h2,
+.lang-font-en .font-editorial,
+.lang-font-fr h1,
+.lang-font-fr h2,
+.lang-font-fr .font-editorial,
+.lang-font-es h1,
+.lang-font-es h2,
+.lang-font-es .font-editorial,
+.lang-font-tr h1,
+.lang-font-tr h2,
+.lang-font-tr .font-editorial {
+  font-family: var(--font-latin);
+}
+
+.lang-font-zh,
+.lang-font-zh h1,
+.lang-font-zh h2,
+.lang-font-zh h3,
+.lang-font-zh .font-editorial {
+  font-family: var(--font-chinese);
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Seamless portrait vignette mask blending cleanly into Light & Dark mode surfaces */
+.portrait-vignette-mask {
+  -webkit-mask-image: radial-gradient(ellipse 78% 82% at 50% 44%, #000 58%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
+  mask-image: radial-gradient(ellipse 78% 82% at 50% 44%, #000 58%, rgba(0, 0, 0, 0.55) 78%, transparent 100%);
+}
+
+@keyframes ticker-scroll-rtl {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+@keyframes ticker-scroll-ltr {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track-rtl {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll-rtl 52s linear infinite;
+}
+
+.ticker-track-ltr {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll-ltr 52s linear infinite;
+}
+
+.ticker-wrapper:hover .ticker-track-rtl,
+.ticker-wrapper:hover .ticker-track-ltr,
+.ticker-wrapper:focus-within .ticker-track-rtl,
+.ticker-wrapper:focus-within .ticker-track-ltr {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track-rtl,
+  .ticker-track-ltr {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
