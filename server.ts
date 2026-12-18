@@ -802,6 +802,119 @@ Return valid JSON matching the exact schema.`,
     res.json({ ok: true });
   });
 
+  interface ChatCatalogEntry {
+    id: string;
+    title: string;
+    excerpt?: string;
+    section: string;
+    country: string;
+    format: string;
+  }
+
+  function matchRelevantContext(
+    query: string,
+    catalog: ChatCatalogEntry[]
+  ): { matchedIds: string[]; topArticles: ChatCatalogEntry[]; suggestedRoute?: string } {
+    const q = query.trim().toLowerCase();
+    // Skip article forcing on brief pure greetings
+    const pureGreetingRe =
+      /^(صباح الخير|مساء الخير|السلام عليكم|أهلا|مرحبا|كيف حالك|hello|hi|hey|good morning|good evening|good afternoon|how are you|azul|bonjour|salut|bonsoir|günaydın|merhaba|你好|早上好|hola|buenos días|buenas tardes)[!؟?.\s]*$/i;
+    if (pureGreetingRe.test(q)) {
+      return { matchedIds: [], topArticles: [] };
+    }
+
+    const routeKeywords: [RegExp, string][] = [
+      [/\b(game|games|crossword|trivia|puzzle|kids)\b|ألعاب|الكلمات المتقاطعة|لعبة|الترجمة|أطفال|ⵜⵓⵔⴰⵔⵉⵏ|uraren|jeux|juego|oyun|游戏/i, 'games'],
+      [/\b(map|atlas|geopolit)\b|خريطة|الأطلس|ⵜⴰⴽⴰⵕⴹⴰ|carte|mapa|harita|地图/i, 'map'],
+      [/\b(diploma|sahel|uae|morocco)\b|دبلوماس|الساحل|الإمارات|المغرب|تندوف|ديبلوماس/i, 'dossier'],
+      [/\b(for you|personaliz)\b|لأجلك|تخصيص|ⵉⵎⴰⵏ|pour vous|para ti|senin için|为你推荐/i, 'for_you'],
+      [/\b(about|constantine|gadouchi|professor|tribute)\b|عن مدار|قسنطينة|قدوشي|الأساتذة|من نحن|à propos|hakkında|关于/i, 'about'],
+      [/\b(contact|email|redaction)\b|اتصل|تواصل|راسل|bureaux|contacto|iletişim|联系/i, 'contact'],
+      [/\b(advertis|sponsor|media kit)\b|إعلان|شراكة|دعاية|publicité|anuncios|reklam|广告/i, 'advertising'],
+      [/\b(econom|brent|oil|dinars|dzd|gdp|startup)\b|اقتصاد|النفط|برنت|دينار|نمو|الشركات الناشئة|économie|ekonomi|经济/i, 'economy'],
+      [/\b(amazigh|tifinagh|yennayer|yaz)\b|أمازيغ|تيفيناغ|يناير|ⵣ|ⵜⴰⵎⴰⵣⵉⵖⵜ|ⵜⵉⴼⵉⵏⴰⵖ|tamaziɣt/i, 'amazigh_identity'],
+      [/\b(culture|zellige|caftan|casbah|malouf|heritage)\b|ثقافة|تراث|زليج|قفطان|القصبة|المالوف|patrimoine|cultura|kültür|文化/i, 'culture'],
+      [/\b(sport|football|stadium|olymp)\b|رياضة|كرة|ملعب|منتخب|spor|deporte|体育/i, 'sports'],
+      [/\b(histor|november|archive)\b|تاريخ|نوفمبر|أرشيف|ثورة|histoire|historia|tarih|历史/i, 'history'],
+    ];
+
+    let suggestedRoute: string | undefined;
+    for (const [re, routeKey] of routeKeywords) {
+      if (re.test(q)) {
+        suggestedRoute = routeKey;
+        break;
+      }
+    }
+
+    const tokens = q
+      .split(/[\s،,.;:!?؟\-_/()]+/)
+      .filter((w) => w.length >= 2);
+
+    if (tokens.length === 0 || catalog.length === 0) {
+      return { matchedIds: [], topArticles: [], suggestedRoute };
+    }
+
+    const scored = catalog
+      .map((item) => {
+        const hay = `${item.title} ${item.excerpt || ''} ${item.section} ${item.country} ${item.format}`.toLowerCase();
+        let score = 0;
+        for (const tok of tokens) {
+          if (hay.includes(tok)) {
+            score += item.title.toLowerCase().includes(tok) ? 3 : 1;
+          }
+        }
+        return { item, score };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    const topArticles = scored.slice(0, 6).map((x) => x.item);
+    const matchedIds = scored.slice(0, 3).map((x) => x.item.id);
+    return { matchedIds, topArticles, suggestedRoute };
+  }
+
+  function buildChatSystemInstruction(
+    targetLang: string,
+    matchedArticles: ChatCatalogEntry[]
+  ): string {
+    const contextSnippet =
+      matchedArticles.length > 0
+        ? `\n\nRelevant articles currently on Madar Press:\n${matchedArticles
+            .map((a) => `- [${a.id}] ${a.title} (${a.section} | ${a.country})`)
+            .join('\n')}`
+        : '';
+
+    return `You are the fast, warm, intelligent conversational AI companion of "Madar Press" (مدار برس — Algeria's 8-language digital news network founded December 17, 2026 at the University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism, Group 3 - Subgroup 1, prepared and supervised by student Lamri Gadouchi).
+
+How to converse:
+- Respond naturally, spontaneously, and warmly like a knowledgeable, articulate human interlocutor.
+- Handle ANY topic effortlessly: everyday greetings and casual chat ("صباح الخير", "Good morning", "Azul", "Bonjour", "Günaydın", "你好", "Buenos días"), general knowledge, science, history, culture, study advice, writing help, OR Madar Press news, Algerian heritage (Zellige, Caftan, Tassili, Casbah), economic indicators (USD/DZD 134.85, EUR/DZD 146.20, Brent $78.40, GDP +4.2%, 418+ accredited startups), diplomatic dossiers, interactive map, or games hub.
+- Language matching: automatically reply in the exact language of the user's message if clear (e.g. English if greeted in English, Arabic if Arabic, Amazigh Tifinagh if Tifinagh, Turkish if Turkish, etc.). Otherwise use the active site language: ${targetLang}.
+- Keep responses crisp, natural, well-structured, and engaging—never robotic, scripted, or cluttered with forced links when the user is simply chatting or greeting you.${contextSnippet}`;
+  }
+
+  function buildChatInput(
+    message: string,
+    history?: { role: 'user' | 'assistant'; text: string }[]
+  ) {
+    const cleanHistory = Array.isArray(history)
+      ? history.filter((h) => h && typeof h.text === 'string' && h.text.trim()).slice(-8)
+      : [];
+    if (cleanHistory.length === 0) {
+      return message.trim();
+    }
+    return [
+      ...cleanHistory.map((h) => ({
+        type: h.role === 'user' ? ('user_input' as const) : ('model_output' as const),
+        content: [{ type: 'text' as const, text: h.text.trim() }],
+      })),
+      {
+        type: 'user_input' as const,
+        content: [{ type: 'text' as const, text: message.trim() }],
+      },
+    ];
+  }
+
   // AI Quick Summarize
   app.post('/api/summarize', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -833,16 +946,30 @@ Return valid JSON matching the exact schema.`,
       });
 
       const targetLang = langName(language);
+      const sys = `You are a senior digital news editor at Madar Press (University of Constantine 3). Summarize the provided article strictly in ${targetLang} into 3 concise, factual, scannable bullet points applying web journalism standards (accuracy, clarity, brevity, objectivity). Use zero words from other languages. Return plain text bullets starting with "• ".`;
+      const promptInput = `Title: ${title}\nSubheadline: ${subheadline ?? ''}\nBody:\n${bodyText}`;
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-4-hydrogen',
-        system_instruction: `You are a senior digital news editor at Madar Press (University of Constantine 3). Summarize the provided article strictly in ${targetLang} into 3 concise, factual, scannable bullet points applying web journalism standards (accuracy, clarity, brevity, objectivity). Use zero words from other languages. Return plain text bullets starting with "• ".`,
-        input: `Title: ${title}\nSubheadline: ${subheadline ?? ''}\nBody:\n${bodyText}`,
-        generation_config: { thinking_level: 'low' },
-        store: false,
-      });
+      let summaryText: string | undefined;
+      try {
+        const fast = await ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          system_instruction: sys,
+          input: promptInput,
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
+        });
+        summaryText = fast.output_text?.trim();
+      } catch {
+        const backup = await ai.interactions.create({
+          model: 'gemini-4-hydrogen',
+          system_instruction: sys,
+          input: promptInput,
+          generation_config: { thinking_level: 'low' },
+          store: false,
+        });
+        summaryText = backup.output_text?.trim();
+      }
 
-      const summaryText = interaction.output_text?.trim();
       if (!summaryText) {
         res.status(502).json({ error: 'No valid summary returned.' });
         return;
@@ -855,7 +982,121 @@ Return valid JSON matching the exact schema.`,
     }
   });
 
-  // AI Circular Assistant Chat (Conversational across all 8 languages)
+  // Streaming Natural Conversational AI Assistant (SSE)
+  app.post('/api/chat/stream', async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const { message, language, catalog, articlesCatalog, history } = req.body as {
+      message?: string;
+      language?: string;
+      catalog?: ChatCatalogEntry[];
+      articlesCatalog?: {
+        id: string;
+        title: string;
+        excerpt?: string;
+        sectionId: string;
+        countryName: string;
+        format: string;
+      }[];
+      history?: { role: 'user' | 'assistant'; text: string }[];
+    };
+
+    if (!message?.trim()) {
+      res.status(400).json({ error: 'Message is required.' });
+      return;
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const list: ChatCatalogEntry[] =
+      catalog ||
+      (articlesCatalog || []).map((c) => ({
+        id: c.id,
+        title: c.title,
+        excerpt: c.excerpt,
+        section: c.sectionId,
+        country: c.countryName,
+        format: c.format,
+      }));
+
+    const { matchedIds, topArticles, suggestedRoute } = matchRelevantContext(message, list);
+    const targetLang = langName(language);
+    const systemInstruction = buildChatSystemInstruction(targetLang, topArticles);
+    const chatInput = buildChatInput(message, history);
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
+    let emittedAny = false;
+    const streamWithModel = async (
+      model: 'gemini-3.5-flash-lite' | 'gemini-4-hydrogen',
+      thinkingLevel: 'minimal' | 'low'
+    ) => {
+      const stream = await ai.interactions.create({
+        model,
+        system_instruction: systemInstruction,
+        input: chatInput,
+        generation_config: { thinking_level: thinkingLevel },
+        stream: true,
+        store: false,
+      });
+
+      for await (const event of stream) {
+        if (
+          event.event_type === 'step.delta' &&
+          event.delta.type === 'text' &&
+          event.delta.text
+        ) {
+          emittedAny = true;
+          res.write(
+            `data: ${JSON.stringify({ type: 'delta', text: event.delta.text })}\n\n`
+          );
+        }
+      }
+    };
+
+    try {
+      try {
+        await streamWithModel('gemini-3.5-flash-lite', 'minimal');
+      } catch (primaryErr) {
+        if (emittedAny) throw primaryErr;
+        await streamWithModel('gemini-4-hydrogen', 'low');
+      }
+
+      if (matchedIds.length > 0 || suggestedRoute) {
+        res.write(
+          `data: ${JSON.stringify({
+            type: 'meta',
+            matchedArticleIds: matchedIds,
+            suggestedRoute,
+          })}\n\n`
+        );
+      }
+      res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
+      res.end();
+    } catch (err: unknown) {
+      const errorText =
+        err instanceof Error ? err.message : 'Assistant streaming failed.';
+      res.write(
+        `data: ${JSON.stringify({ type: 'error', error: errorText })}\n\n`
+      );
+      res.end();
+    }
+  });
+
+  // Non-streaming Natural Conversational AI Chat fallback endpoint
   app.post('/api/chat', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
@@ -868,8 +1109,15 @@ Return valid JSON matching the exact schema.`,
     const { message, language, catalog, articlesCatalog, history } = req.body as {
       message?: string;
       language?: string;
-      catalog?: { id: string; title: string; section: string; country: string; format: string }[];
-      articlesCatalog?: { id: string; title: string; sectionId: string; countryName: string; format: string }[];
+      catalog?: ChatCatalogEntry[];
+      articlesCatalog?: {
+        id: string;
+        title: string;
+        excerpt?: string;
+        sectionId: string;
+        countryName: string;
+        format: string;
+      }[];
       history?: { role: 'user' | 'assistant'; text: string }[];
     };
 
@@ -884,57 +1132,56 @@ Return valid JSON matching the exact schema.`,
         httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
       });
 
+      const list: ChatCatalogEntry[] =
+        catalog ||
+        (articlesCatalog || []).map((c) => ({
+          id: c.id,
+          title: c.title,
+          excerpt: c.excerpt,
+          section: c.sectionId,
+          country: c.countryName,
+          format: c.format,
+        }));
+
+      const { matchedIds, topArticles, suggestedRoute } = matchRelevantContext(message, list);
       const targetLang = langName(language);
-      const list = catalog || (articlesCatalog || []).map((c) => ({
-        id: c.id,
-        title: c.title,
-        section: c.sectionId,
-        country: c.countryName,
-        format: c.format,
-      }));
-      const catalogText = list
-        .slice(0, 60)
-        .map((c) => `[id:${c.id}] (${c.section} | ${c.format} | ${c.country}): ${c.title}`)
-        .join('\n');
+      const systemInstruction = buildChatSystemInstruction(targetLang, topArticles);
+      const chatInput = buildChatInput(message, history);
 
-      const historyText = Array.isArray(history) && history.length > 0
-        ? `Recent conversation:\n${history.slice(-6).map((h) => `${h.role}: ${h.text}`).join('\n')}\n\n`
-        : '';
-
-      const interaction = await ai.interactions.create({
-        model: 'gemini-4-hydrogen',
-        system_instruction: `You are the official conversational AI Newsroom Assistant of "Madar Press" (مدار برس — founded December 17, 2026 at the University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism, Group 3 - Subgroup 1, prepared and supervised by student Lamri Gadouchi).
-Rules:
-1. Respond warmly, conversationally, and naturally to everyday greetings in any language (such as "صباح الخير", "مساء الخير", "أهلاً", "Good morning", "Azul", "Bonjour", "Günaydın", "你好", "Buenos días") AND answer journalism, Algerian heritage, economic, or site-navigation questions clearly and helpfully.
-2. Always write your "reply" strictly in ${targetLang} with native grammar and spelling (or match the exact greeting language if clearly greeted in another script while keeping grammatical polish).
-3. Recommend up to 3 relevant article IDs from the provided Madar Press catalog when relevant (do NOT force unrelated articles if the user only says a greeting, unless offering a polite brief suggestion).
-4. Return JSON ONLY matching:
-{"reply": "...", "matchedArticleIds": ["id1"], "suggestedRoute": "home|for_you|national|local|international|politics|economy|history|education|culture|amazigh_identity|women_affairs|religion_thought|society|sports|map|dossier|games|about|contact|advertising"}`,
-        input: `${historyText}User message: ${message}\n\nMadar Press Catalog (${list.length} articles):\n${catalogText}`,
-        generation_config: { thinking_level: 'low' },
-        store: false,
-      });
-
-      const raw = interaction.output_text?.trim() || '';
+      let replyText: string | undefined;
       try {
-        const cleaned = raw.replace(/^```json\s*/i, '').replace(/\s*```$/i, '');
-        const parsed = JSON.parse(cleaned) as {
-          reply?: string;
-          matchedArticleIds?: string[];
-          suggestedRoute?: string;
-        };
-        res.json({
-          reply: parsed.reply || raw,
-          matchedArticleIds: Array.isArray(parsed.matchedArticleIds)
-            ? parsed.matchedArticleIds.slice(0, 4)
-            : [],
-          suggestedRoute: parsed.suggestedRoute || undefined,
+        const fast = await ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          system_instruction: systemInstruction,
+          input: chatInput,
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
         });
+        replyText = fast.output_text?.trim();
       } catch {
-        res.json({ reply: raw, matchedArticleIds: [] });
+        const backup = await ai.interactions.create({
+          model: 'gemini-4-hydrogen',
+          system_instruction: systemInstruction,
+          input: chatInput,
+          generation_config: { thinking_level: 'low' },
+          store: false,
+        });
+        replyText = backup.output_text?.trim();
       }
+
+      if (!replyText) {
+        res.status(502).json({ error: 'No response generated.' });
+        return;
+      }
+
+      res.json({
+        reply: replyText,
+        matchedArticleIds: matchedIds,
+        suggestedRoute,
+      });
     } catch (err: unknown) {
-      const messageText = err instanceof Error ? err.message : 'Assistant request failed.';
+      const messageText =
+        err instanceof Error ? err.message : 'Assistant request failed.';
       res.status(500).json({ error: messageText });
     }
   });
@@ -966,19 +1213,33 @@ Rules:
         httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
       });
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-4-hydrogen',
-        system_instruction: `You are an expert Algerian and international multilingual linguist for Madar Press.
+      const sys = `You are an expert Algerian and international multilingual linguist for Madar Press.
 Translate the supplied text accurately from ${langName(sourceLang)} into ${langName(targetLang)}.
 Respect the exact target script (use Unicode Neo-Tifinagh when target is zgh_tifinagh, standard Amazigh Latin letters ɣ/ɛ/č/ǧ/ṣ/ṭ/ẓ when zgh_latin, Simplified Chinese when zh, idiomatic Arabic when ar, natural Turkish when tr).
 Return JSON ONLY:
-{"translatedText": "...", "phoneticHint": "...", "culturalNote": "..."}`,
-        input: text.trim(),
-        generation_config: { thinking_level: 'low' },
-        store: false,
-      });
+{"translatedText": "...", "phoneticHint": "...", "culturalNote": "..."}`;
 
-      const raw = interaction.output_text?.trim() || '{}';
+      let raw = '{}';
+      try {
+        const fast = await ai.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          system_instruction: sys,
+          input: text.trim(),
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
+        });
+        raw = fast.output_text?.trim() || '{}';
+      } catch {
+        const backup = await ai.interactions.create({
+          model: 'gemini-4-hydrogen',
+          system_instruction: sys,
+          input: text.trim(),
+          generation_config: { thinking_level: 'low' },
+          store: false,
+        });
+        raw = backup.output_text?.trim() || '{}';
+      }
+
       const cleaned = raw.replace(/^```json\s*/i, '').replace(/\s*```$/i, '');
       const parsed = JSON.parse(cleaned) as {
         translatedText?: string;

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Captions,
   Film,
   Maximize2,
   Minimize2,
@@ -29,116 +30,166 @@ const VOICE_LANG_MAP: Record<LanguageCode, string> = {
   zgh_tifinagh: 'ar-SA',
 };
 
+const COMPLEMENTARY_REELS: Record<string, string[]> = {
+  documentary: [
+    '/src/assets/images/algeria_digital_newsroom_studio_1797586035363.jpg',
+    '/src/assets/images/algiers_casbah_culture_books_1797539066468.jpg',
+  ],
+  live: [
+    '/src/assets/images/algeria_digital_newsroom_studio_1797586035363.jpg',
+    '/src/assets/images/diplomatic_summit_hall_1797539065917.jpg',
+  ],
+  science_tech: [
+    '/src/assets/images/algiers_university_research_lab_1797539065836.jpg',
+    '/src/assets/images/algeria_solar_sahara_energy_1797539065042.jpg',
+  ],
+  health: [
+    '/src/assets/images/algiers_university_research_lab_1797539065836.jpg',
+    '/src/assets/images/algiers_white_city_morning_1797539064826.jpg',
+  ],
+  algeria_amazigh: [
+    '/src/assets/images/amazigh_tassili_tifinagh_heritage_1797586033657.jpg',
+    '/src/assets/images/algeria_zellige_caftan_heritage_1797586033262.jpg',
+  ],
+  comedy: [
+    '/src/assets/images/constantine_bridges_malouf_heritage_1797586033413.jpg',
+    '/src/assets/images/algerian_cuisine_couscous_table_1797586036078.jpg',
+  ],
+};
+
+const DEFAULT_REELS = [
+  '/src/assets/images/algeria_digital_newsroom_studio_1797586035363.jpg',
+  '/src/assets/images/algiers_white_city_morning_1797539064826.jpg',
+];
+
 const AV_LABELS: Record<
   LanguageCode,
   {
     audioTitle: string;
     audioSubtitle: string;
     videoTitle: string;
+    videoReportBadge: string;
     videoSubtitle: string;
     play: string;
     pause: string;
-    speed: string;
     liveCaption: string;
     bulletinPrefix: string;
-    durationLabel: string;
+    chaptersLabel: string;
+    captionsBtn: string;
+    studioFallbackBtn: string;
   }
 > = {
   ar: {
     audioTitle: 'النشرة الصوتية التفاعلية للمقال',
     audioSubtitle: 'استماع صوتي مباشر مع تحكم بالمسار الزمني والسرعة',
-    videoTitle: 'المجلة البصرية والبث التفاعلي (Reels)',
-    videoSubtitle: 'مقاطع بصرية إخبارية مصاحبة بتعليق نصي مباشر',
+    videoTitle: 'التقرير المرئي والبث الإخباري (Video Report)',
+    videoReportBadge: 'تقرير فيديو HD',
+    videoSubtitle: 'فصول تقريرية مصورة مع ترجمة نصية متزامنة وتعليق صوتي',
     play: 'تشغيل',
     pause: 'إيقاف مؤقت',
-    speed: 'السرعة',
-    liveCaption: 'الخلاصة المباشرة',
+    liveCaption: 'التعليق المتزامن',
     bulletinPrefix: 'راديو مدار برس',
-    durationLabel: 'المدة التقديرية',
+    chaptersLabel: 'فصول التقرير',
+    captionsBtn: 'الترجمة',
+    studioFallbackBtn: 'مشغل الاستوديو التفاعلي',
   },
   zgh_tifinagh: {
     audioTitle: 'ⵜⴰⵖⵓⵔⵉ ⵜⴰⵎⵙⵍⵉⵜ ⵏ ⵓⵎⴰⴳⵔⴰⴷ',
     audioSubtitle: 'ⴰⵙⴼⵍⴷ ⵙ ⵓⵙⴱⴷⴷ ⴷ ⵜⵣⵣⵍⴰ',
     videoTitle: 'ⴰⵙⴼⵉⵍⵎ ⴰⵎⴰⵏⴰⵡ ⵏ ⵎⴰⴷⴰⵔ ⴱⵔⵙ',
+    videoReportBadge: 'ⴰⵙⴼⵉⵍⵎ HD',
     videoSubtitle: 'ⴰⵙⴼⵙⵔ ⴰⵎⴰⵏⴰⵡ ⵙ ⵉⵣⵡⵍⵏ',
     play: 'ⵙⴽⵔ',
     pause: 'ⵙⴱⴷⴷ',
-    speed: 'ⵜⴰⵣⵣⵍⴰ',
     liveCaption: 'ⵜⵉⵏⴰⵡⵜ ⵜⵓⵙⵔⵉⴷⵜ',
     bulletinPrefix: 'ⵕⴰⴷⵢⵓ ⵎⴰⴷⴰⵔ ⴱⵔⵙ',
-    durationLabel: 'ⴰⴽⵓⴷ',
+    chaptersLabel: 'ⵉⴳⵣⵎⴰⵏ',
+    captionsBtn: 'ⵉⵣⵡⵍⵏ',
+    studioFallbackBtn: 'ⴰⵙⴼⵙⵔ ⵏ ⵓⵙⵜⵓⴷⵢⵓ',
   },
   zgh_latin: {
     audioTitle: 'Taɣuri tameslit n umagrad',
     audioSubtitle: 'Asfelḍ usrid s usenqed n wakud d tazzla',
-    videoTitle: 'Asaru amezwaru n Madar Press',
-    videoSubtitle: 'Askan usrid s tezrawin n tmaziɣt',
+    videoTitle: 'Asaru n yisallen — Madar Press',
+    videoReportBadge: 'Tavidyut HD',
+    videoSubtitle: 'Askan usrid s tezrawin d yixfawen n usali',
     play: 'Bdu',
     pause: 'Ḥbes',
-    speed: 'Tazzla',
     liveCaption: 'Agzul usrid',
     bulletinPrefix: 'Radyu Madar Press',
-    durationLabel: 'Akud',
+    chaptersLabel: 'Ixfawen',
+    captionsBtn: 'Izwilen',
+    studioFallbackBtn: 'Aseɣẓan n uskan',
   },
   en: {
     audioTitle: 'Interactive Audio Dispatch',
     audioSubtitle: 'Listen to this report with scrubber timeline and speed control',
-    videoTitle: 'Visual Newsreel & Broadcast Preview',
-    videoSubtitle: 'Synchronized newsroom storyboard & live headline captions',
+    videoTitle: 'Broadcast Video Report',
+    videoReportBadge: 'HD Video Report',
+    videoSubtitle: 'Multi-chapter newsroom video dispatch with synced captions & narration',
     play: 'Play',
     pause: 'Pause',
-    speed: 'Speed',
-    liveCaption: 'Live Caption',
+    liveCaption: 'Synced Caption',
     bulletinPrefix: 'Madar Press Audio',
-    durationLabel: 'Duration',
+    chaptersLabel: 'Report Chapters',
+    captionsBtn: 'Captions',
+    studioFallbackBtn: 'Studio Video Player',
   },
   fr: {
     audioTitle: 'Bulletin Audio Interactif',
     audioSubtitle: 'Écoute directe avec barre de progression et vitesse réglable',
-    videoTitle: 'Journal Visuel & Aperçu Vidéo',
-    videoSubtitle: 'Séquence éditoriale synchronisée avec bande-titre en direct',
+    videoTitle: 'Reportage Vidéo & Édition Filmée',
+    videoReportBadge: 'Vidéo HD',
+    videoSubtitle: 'Reportage structuré en chapitres avec sous-titres synchronisés',
     play: 'Lire',
     pause: 'Pause',
-    speed: 'Vitesse',
     liveCaption: 'Sous-titre en direct',
     bulletinPrefix: 'Radio Madar Press',
-    durationLabel: 'Durée',
+    chaptersLabel: 'Chapitres',
+    captionsBtn: 'Sous-titres',
+    studioFallbackBtn: 'Lecteur Studio',
   },
   zh: {
     audioTitle: '交互式新闻语音播报',
     audioSubtitle: '支持进度条拖拽与倍速调节的实时有声新闻',
-    videoTitle: '新闻视听短片与图文播报',
-    videoSubtitle: '同步新闻画面运镜与底部实时新闻字幕',
+    videoTitle: '高清新闻视频报道',
+    videoReportBadge: 'HD 视频报道',
+    videoSubtitle: '支持分章节跳转、同步字幕与新闻室解说的高清报道',
     play: '播放',
     pause: '暂停',
-    speed: '倍速',
-    liveCaption: '实时字幕',
+    liveCaption: '同步字幕',
     bulletinPrefix: '马达尔新闻广播',
-    durationLabel: '时长',
+    chaptersLabel: '报道章节',
+    captionsBtn: '字幕',
+    studioFallbackBtn: '演播室播放器',
   },
   es: {
     audioTitle: 'Boletín de Audio Interactivo',
     audioSubtitle: 'Escucha directa con línea de tiempo y control de velocidad',
-    videoTitle: 'Resumen Audiovisual de Noticias',
-    videoSubtitle: 'Secuencia informativa con subtítulos sincronizados en vivo',
+    videoTitle: 'Reportaje de Video Informativo',
+    videoReportBadge: 'Video HD',
+    videoSubtitle: 'Reportaje por capítulos con subtítulos sincronizados en vivo',
     play: 'Reproducir',
     pause: 'Pausar',
-    speed: 'Velocidad',
     liveCaption: 'Subtítulo en vivo',
     bulletinPrefix: 'Radio Madar Press',
-    durationLabel: 'Duración',
+    chaptersLabel: 'Capítulos',
+    captionsBtn: 'Subtítulos',
+    studioFallbackBtn: 'Reproductor de estudio',
   },
   tr: {
     audioTitle: 'Etkileşimli Sesli Haber Bülteni',
     audioSubtitle: 'Zaman çubuğu ve oynatma hızı kontrollü canlı dinleme',
-    videoTitle: 'Görsel Haber Akışı ve Video Önizleme',
-    videoSubtitle: 'Senkronize alt yazı bandı ile haber merkezi görsel yayını',
+    videoTitle: 'Görsel Haber Videosu ve Rapor',
+    videoReportBadge: 'HD Video Raporu',
+    videoSubtitle: 'Bölümlü video haber bülteni ve senkronize altyazı akışı',
     play: 'Oynat',
     pause: 'Duraklat',
-    speed: 'Hız',
     liveCaption: 'Canlı Altyazı',
     bulletinPrefix: 'Madar Press Radyo',
-    durationLabel: 'Süre',
+    chaptersLabel: 'Bölümler',
+    captionsBtn: 'Altyazı',
+    studioFallbackBtn: 'Stüdyo Oynatıcı',
   },
 };
 
@@ -159,6 +210,7 @@ export function AudiovisualPlayer({
   const dir = LANGUAGE_OPTIONS.find((l) => l.code === language)?.dir || 'rtl';
 
   const totalAudioDuration = Math.max(65, article.readTimeMinutes * 26);
+  const totalVideoDuration = Math.max(95, article.readTimeMinutes * 22);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [audioTime, setAudioTime] = useState(0);
   const [audioSpeed, setAudioSpeed] = useState(1);
@@ -168,6 +220,10 @@ export function AudiovisualPlayer({
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [videoProgress, setVideoProgress] = useState(0);
   const [videoExpanded, setVideoExpanded] = useState(false);
+  const [showCaptions, setShowCaptions] = useState(true);
+  const [videoVoiceEnabled, setVideoVoiceEnabled] = useState(false);
+  const [externalVideoFailed, setExternalVideoFailed] = useState(false);
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
   const speechSegments = useMemo(() => {
     const body = loc.content
@@ -191,14 +247,60 @@ export function AudiovisualPlayer({
     return items.length > 0 ? items : [loc.title];
   }, [loc]);
 
+  const videoChapters = useMemo(() => {
+    const channelReels =
+      (article.channelId && COMPLEMENTARY_REELS[article.channelId]) ||
+      DEFAULT_REELS;
+    const frames = [article.imageUrl, channelReels[0], channelReels[1]].filter(
+      Boolean
+    ) as string[];
+    const takeaways = loc.editorialAnatomy.keyTakeaways;
+    return [
+      {
+        idx: 0,
+        startPct: 0,
+        tag: '01',
+        title: loc.title,
+        caption: captions[0] || loc.title,
+        img: frames[0] || DEFAULT_REELS[0],
+      },
+      {
+        idx: 1,
+        startPct: 34,
+        tag: '02',
+        title: takeaways[0] || loc.subheadline,
+        caption: captions[1] || loc.subheadline,
+        img: frames[1] || frames[0] || DEFAULT_REELS[1],
+      },
+      {
+        idx: 2,
+        startPct: 68,
+        tag: '03',
+        title: takeaways[1] || loc.editorialAnatomy.keyTakeaways[0] || loc.title,
+        caption: captions[captions.length - 1] || loc.title,
+        img: frames[2] || frames[0] || DEFAULT_REELS[0],
+      },
+    ];
+  }, [article.channelId, article.imageUrl, captions, loc]);
+
+  const activeChapterIdx =
+    videoProgress >= 68 ? 2 : videoProgress >= 34 ? 1 : 0;
+  const activeChapter = videoChapters[activeChapterIdx];
   const activeCaptionIdx =
     Math.floor((videoProgress / 100) * captions.length) % captions.length;
+
+  const isPriorityVideoReport =
+    article.channelId === 'documentary' ||
+    article.channelId === 'live' ||
+    article.format === 'التقرير الإلكتروني';
 
   useEffect(() => {
     setAudioPlaying(false);
     setAudioTime(0);
     setVideoPlaying(false);
     setVideoProgress(0);
+    setExternalVideoFailed(false);
+    setBrokenImages({});
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
@@ -221,20 +323,27 @@ export function AudiovisualPlayer({
     return () => window.clearInterval(interval);
   }, [audioPlaying, audioSpeed, totalAudioDuration, article.audioUrl]);
 
-  // Timer engine for visual newsreel video preview when no external videoUrl is embedded
+  const shouldShowStudioVideo = !article.videoUrl || externalVideoFailed;
+  const isDirectVideoFile =
+    Boolean(article.videoUrl) &&
+    /\.(mp4|webm|ogg)(\?.*)?$/i.test(article.videoUrl || '');
+
+  // Timer engine for visual newsreel video report
   useEffect(() => {
-    if (!videoPlaying || article.videoUrl) return;
+    if (!videoPlaying || !shouldShowStudioVideo) return;
+    const stepPerTick = (100 / totalVideoDuration) * 0.25;
     const interval = window.setInterval(() => {
       setVideoProgress((prev) => {
-        const next = prev + 1.25;
+        const next = prev + stepPerTick;
         if (next >= 100) {
+          setVideoPlaying(false);
           return 0;
         }
         return next;
       });
     }, 250);
     return () => window.clearInterval(interval);
-  }, [videoPlaying, article.videoUrl]);
+  }, [videoPlaying, shouldShowStudioVideo, totalVideoDuration]);
 
   const playTtsFromFraction = (fraction: number, rate: number, muted: boolean) => {
     if (muted || !('speechSynthesis' in window)) return;
@@ -259,7 +368,9 @@ export function AudiovisualPlayer({
   const playChimePulse = () => {
     try {
       const AudioCtx =
-        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
       const osc = ctx.createOscillator();
@@ -337,10 +448,36 @@ export function AudiovisualPlayer({
     }
   };
 
+  const toggleVideoPlay = () => {
+    const nextPlay = !videoPlaying;
+    setVideoPlaying(nextPlay);
+    if (nextPlay) {
+      playChimePulse();
+      if (videoVoiceEnabled) {
+        playTtsFromFraction(videoProgress / 100, 1, false);
+      }
+    } else if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+  };
+
+  const toggleVideoVoice = () => {
+    const next = !videoVoiceEnabled;
+    setVideoVoiceEnabled(next);
+    if (!next && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    } else if (next && videoPlaying) {
+      playTtsFromFraction(videoProgress / 100, 1, false);
+    }
+  };
+
   const channelLabel =
     article.channelId && t.channels[article.channelId]
       ? t.channels[article.channelId].name
       : labels.bulletinPrefix;
+
+  const elapsedVideoSec = (videoProgress / 100) * totalVideoDuration;
+  const activeImgBroken = Boolean(brokenImages[activeChapter.img]);
 
   return (
     <section className="space-y-4 print:hidden" dir={dir}>
@@ -415,7 +552,7 @@ export function AudiovisualPlayer({
 
         {/* Audio Scrubber + Animated Waveform Bars */}
         <div className="flex items-center gap-3">
-          <span className="text-[11px] font-mono text-slate-300 shrink-0">
+          <span className="text-[11px] font-mono text-slate-300 shrink-0 tabular-nums">
             {formatClock(audioTime)}
           </span>
           <input
@@ -431,7 +568,7 @@ export function AudiovisualPlayer({
             aria-label={labels.audioSubtitle}
             className="flex-1 accent-sky-500 cursor-pointer h-1.5 bg-slate-800"
           />
-          <span className="text-[11px] font-mono text-slate-400 shrink-0">
+          <span className="text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">
             {formatClock(
               article.audioUrl && htmlAudioRef.current?.duration
                 ? htmlAudioRef.current.duration
@@ -450,7 +587,9 @@ export function AudiovisualPlayer({
                   audioPlaying ? 'animate-pulse' : 'opacity-40'
                 }`}
                 style={{
-                  height: audioPlaying ? `${Math.max(30, (h + Math.floor(audioTime * 17 + i * 19)) % 100)}%` : `${Math.round(h * 0.45)}%`,
+                  height: audioPlaying
+                    ? `${Math.max(30, (h + Math.floor(audioTime * 17 + i * 19)) % 100)}%`
+                    : `${Math.round(h * 0.45)}%`,
                 }}
               />
             ))}
@@ -458,15 +597,42 @@ export function AudiovisualPlayer({
         </div>
       </div>
 
-      {/* 2. Visual Broadcast / Newsreel Video Player */}
-      {article.videoUrl ? (
-        <div className="aspect-video border border-slate-200 dark:border-slate-800 bg-black overflow-hidden">
-          <iframe
-            src={article.videoUrl}
-            title={loc.title}
-            className="w-full h-full"
-            allowFullScreen
-          />
+      {/* 2. Broadcast Video Report Player (Native MP4, Embedded Stream with Graceful Fallback, or Multi-Chapter Studio Report) */}
+      {!shouldShowStudioVideo && article.videoUrl ? (
+        <div className="border border-slate-200 dark:border-slate-800 bg-slate-950 overflow-hidden">
+          <div className="px-4 py-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2 text-xs text-white">
+            <span className="font-bold flex items-center gap-2">
+              <Film className="w-4 h-4 text-red-500" />
+              <span>{labels.videoTitle}</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setExternalVideoFailed(true)}
+              className="text-[11px] font-semibold text-sky-400 hover:underline cursor-pointer"
+            >
+              {labels.studioFallbackBtn}
+            </button>
+          </div>
+          <div className="aspect-video bg-black">
+            {isDirectVideoFile ? (
+              <video
+                src={article.videoUrl}
+                poster={article.imageUrl}
+                controls
+                playsInline
+                onError={() => setExternalVideoFailed(true)}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <iframe
+                src={article.videoUrl}
+                title={loc.title}
+                className="w-full h-full"
+                allowFullScreen
+                onError={() => setExternalVideoFailed(true)}
+              />
+            )}
+          </div>
         </div>
       ) : (
         <div
@@ -474,48 +640,106 @@ export function AudiovisualPlayer({
             videoExpanded ? 'fixed inset-4 z-50 flex flex-col shadow-2xl' : ''
           }`}
         >
+          {/* Video Report Header */}
           <div className="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-slate-100">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-100 min-w-0">
               <Film className="w-4 h-4 text-red-500 shrink-0" />
-              <span>{labels.videoTitle}</span>
-              <span className="text-[11px] font-semibold text-sky-400 hidden sm:inline">
+              <span className="truncate">{labels.videoTitle}</span>
+              {isPriorityVideoReport && (
+                <span className="px-1.5 py-0.5 bg-red-700 text-white text-[10px] font-bold shrink-0">
+                  {labels.videoReportBadge}
+                </span>
+              )}
+              <span className="text-[11px] font-semibold text-sky-400 hidden sm:inline truncate">
                 · {channelLabel}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setVideoExpanded((v) => !v)}
-              aria-label="Toggle broadcast expand"
-              className="p-1 text-slate-300 hover:text-white cursor-pointer"
-            >
-              {videoExpanded ? (
-                <Minimize2 className="w-4 h-4" />
-              ) : (
-                <Maximize2 className="w-4 h-4" />
-              )}
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={toggleVideoVoice}
+                aria-label="Toggle video narration"
+                title={labels.audioTitle}
+                className={`p-1 border text-[11px] cursor-pointer ${
+                  videoVoiceEnabled
+                    ? 'border-sky-500 text-sky-300 bg-sky-950/60'
+                    : 'border-slate-700 text-slate-300 hover:text-white'
+                }`}
+              >
+                {videoVoiceEnabled ? (
+                  <Volume2 className="w-3.5 h-3.5" />
+                ) : (
+                  <VolumeX className="w-3.5 h-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowCaptions((c) => !c)}
+                aria-label={labels.captionsBtn}
+                title={labels.captionsBtn}
+                className={`p-1 border text-[11px] cursor-pointer ${
+                  showCaptions
+                    ? 'border-sky-500 text-sky-300 bg-sky-950/60'
+                    : 'border-slate-700 text-slate-300 hover:text-white'
+                }`}
+              >
+                <Captions className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setVideoExpanded((v) => !v)}
+                aria-label="Toggle broadcast expand"
+                className="p-1 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
+              >
+                {videoExpanded ? (
+                  <Minimize2 className="w-3.5 h-3.5" />
+                ) : (
+                  <Maximize2 className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
           </div>
 
+          {/* Video Viewport */}
           <div
             className={`relative overflow-hidden bg-slate-950 ${
-              videoExpanded ? 'flex-1' : 'aspect-[16/8]'
+              videoExpanded ? 'flex-1' : 'aspect-[16/9]'
             }`}
           >
-            <img
-              src={article.imageUrl}
-              alt={loc.title}
-              referrerPolicy="no-referrer"
-              className={`w-full h-full object-cover transition-transform duration-700 ${
-                videoPlaying ? 'scale-110' : 'scale-100'
-              }`}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-slate-950/40" />
+            {!activeImgBroken ? (
+              <img
+                src={activeChapter.img}
+                alt={loc.title}
+                referrerPolicy="no-referrer"
+                onError={() =>
+                  setBrokenImages((prev) => ({
+                    ...prev,
+                    [activeChapter.img]: true,
+                  }))
+                }
+                className={`w-full h-full object-cover transition-transform duration-1000 ease-out ${
+                  videoPlaying ? 'scale-110' : 'scale-100'
+                }`}
+              />
+            ) : (
+              <div className="w-full h-full bg-gradient-to-br from-slate-900 via-blue-950 to-slate-950 flex flex-col items-center justify-center p-6 text-center">
+                <Film className="w-10 h-10 text-sky-400/70 mb-2" />
+                <p className="text-sm font-bold text-white max-w-md">{loc.title}</p>
+              </div>
+            )}
+
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/35 to-slate-950/50" />
 
             {/* Top Broadcast Chyron */}
             <div className="absolute top-3 inset-x-4 flex items-center justify-between gap-2 text-[11px] font-bold">
-              <span className="bg-red-700 text-white px-2.5 py-0.5 whitespace-nowrap">
-                {channelLabel}
-              </span>
+              <div className="inline-flex items-center gap-1.5">
+                <span className="bg-red-700 text-white px-2.5 py-0.5 whitespace-nowrap">
+                  {channelLabel}
+                </span>
+                <span className="bg-slate-950/85 text-sky-300 px-2 py-0.5 border border-slate-700 tabular-nums">
+                  {formatClock(elapsedVideoSec)} / {formatClock(totalVideoDuration)}
+                </span>
+              </div>
               <span className="bg-slate-950/80 text-slate-200 px-2.5 py-0.5 border border-slate-700 truncate">
                 {loc.location}
               </span>
@@ -524,13 +748,15 @@ export function AudiovisualPlayer({
             {/* Center Play Button Overlay */}
             <button
               type="button"
-              onClick={() => setVideoPlaying((p) => !p)}
+              onClick={toggleVideoPlay}
               aria-label={videoPlaying ? labels.pause : labels.play}
               className="absolute inset-0 flex items-center justify-center group cursor-pointer"
             >
               <span
-                className={`w-14 h-14 flex items-center justify-center border border-white/40 transition-transform group-hover:scale-105 ${
-                  videoPlaying ? 'bg-slate-950/60 opacity-0 group-hover:opacity-100' : 'bg-blue-700/90'
+                className={`w-14 h-14 flex items-center justify-center border border-white/40 transition-all group-hover:scale-105 ${
+                  videoPlaying
+                    ? 'bg-slate-950/60 opacity-0 group-hover:opacity-100'
+                    : 'bg-blue-700/90 shadow-2xl'
                 }`}
               >
                 {videoPlaying ? (
@@ -541,22 +767,54 @@ export function AudiovisualPlayer({
               </span>
             </button>
 
-            {/* Lower-Third Caption Chyron */}
-            <div className="absolute bottom-3 inset-x-4 bg-slate-950/85 border-s-2 border-sky-400 px-3.5 py-2 space-y-0.5">
-              <div className="text-[10px] font-bold text-sky-400 uppercase tracking-wider">
-                {labels.liveCaption} · {loc.countryName}
+            {/* Lower-Third Synced Caption Chyron */}
+            {showCaptions && (
+              <div className="absolute bottom-3 inset-x-4 bg-slate-950/90 border-s-2 border-sky-400 px-3.5 py-2 space-y-0.5">
+                <div className="text-[10px] font-bold text-sky-400 uppercase tracking-wider flex items-center justify-between gap-2">
+                  <span>
+                    {labels.liveCaption} · {activeChapter.tag} · {loc.countryName}
+                  </span>
+                  <span className="text-slate-400 font-normal">
+                    {t.formats[article.format]}
+                  </span>
+                </div>
+                <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2">
+                  {captions[activeCaptionIdx]}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm font-semibold text-white line-clamp-2">
-                {captions[activeCaptionIdx]}
-              </p>
-            </div>
+            )}
+          </div>
+
+          {/* Interactive Chapters Strip */}
+          <div className="px-4 py-2 bg-slate-900/90 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {videoChapters.map((ch) => {
+              const active = activeChapterIdx === ch.idx;
+              return (
+                <button
+                  key={ch.tag}
+                  type="button"
+                  onClick={() => {
+                    setVideoProgress(ch.startPct);
+                    setVideoPlaying(true);
+                  }}
+                  className={`text-start px-2.5 py-1.5 border text-[11px] transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-blue-950/80 border-sky-500 text-white font-bold'
+                      : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-600'
+                  }`}
+                >
+                  <span className="text-sky-400 font-mono me-1.5">{ch.tag}</span>
+                  <span className="line-clamp-1">{ch.title}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Video Scrubber Controls */}
           <div className="px-4 py-2.5 bg-slate-900 border-t border-slate-800 flex items-center gap-3 text-xs">
             <button
               type="button"
-              onClick={() => setVideoPlaying((p) => !p)}
+              onClick={toggleVideoPlay}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-700 hover:bg-blue-600 text-white font-bold cursor-pointer shrink-0"
             >
               {videoPlaying ? (
@@ -577,8 +835,8 @@ export function AudiovisualPlayer({
               className="flex-1 accent-sky-500 cursor-pointer h-1.5"
             />
 
-            <span className="text-[11px] font-mono text-slate-400 shrink-0">
-              {Math.floor(videoProgress)}%
+            <span className="text-[11px] font-mono text-slate-400 shrink-0 tabular-nums">
+              {formatClock(elapsedVideoSec)} / {formatClock(totalVideoDuration)}
             </span>
           </div>
         </div>

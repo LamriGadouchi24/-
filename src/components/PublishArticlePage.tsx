@@ -23,26 +23,139 @@ interface PublishArticlePageProps {
 
 const IMAGE_PRESETS = [
   {
-    label: 'Algiers Morning',
     url: '/src/assets/images/algiers_white_city_morning_1797539064826.jpg',
+    labels: {
+      ar: 'الجزائر البيضاء — بانوراما صباحية',
+      zgh_tifinagh: 'ⴷⵣⴰⵢⵔ — ⵜⵉⴼⴰⵡⵉⵏ',
+      zgh_latin: 'Dzayer — Tifawin',
+      en: 'Algiers Morning Panorama',
+      fr: 'Alger la Blanche — Matin',
+      zh: '阿尔及尔晨景',
+      es: 'Argel al Amanecer',
+      tr: 'Cezayir Sabah Manzarası',
+    },
   },
   {
-    label: 'University Lab',
     url: '/src/assets/images/algiers_university_research_lab_1797539065836.jpg',
+    labels: {
+      ar: 'مختبر البحث الجامعي والابتكار',
+      zgh_tifinagh: 'ⴰⵙⴰⵔⴰⵎ ⵏ ⵓⵙⵏⵓⵍⴼⵓ',
+      zgh_latin: 'Anarem n usnulfu',
+      en: 'University Research Lab',
+      fr: 'Laboratoire Universitaire',
+      zh: '大学科研实验室',
+      es: 'Laboratorio Universitario',
+      tr: 'Üniversite Araştırma Laboratuvarı',
+    },
   },
   {
-    label: 'Sahara Solar Energy',
     url: '/src/assets/images/algeria_solar_sahara_energy_1797539065042.jpg',
+    labels: {
+      ar: 'الطاقة الشمسية في الصحراء الجزائرية',
+      zgh_tifinagh: 'ⵜⴰⴼⵓⴽⵜ ⴷ ⵜⵏⵉⵔⵉ',
+      zgh_latin: 'Taẓwert tafukant di Tniri',
+      en: 'Sahara Solar Energy',
+      fr: 'Énergie Solaire du Sahara',
+      zh: '撒哈拉太阳能项目',
+      es: 'Energía Solar del Sáhara',
+      tr: 'Sahra Güneş Enerjisi',
+    },
   },
   {
-    label: 'Culture & Heritage',
     url: '/src/assets/images/algiers_casbah_culture_books_1797539066468.jpg',
+    labels: {
+      ar: 'القصبة والتراث الثقافي والكتاب',
+      zgh_tifinagh: 'ⵜⴰⵢⵙⵉ ⴷ ⵓⴷⵍⵉⵙ',
+      zgh_latin: 'Taysi d udlis',
+      en: 'Casbah Heritage & Literature',
+      fr: 'Casbah, Culture et Livres',
+      zh: '卡斯巴文化与图书',
+      es: 'Casbah, Cultura y Libros',
+      tr: 'Kasbah Kültür ve Kitap',
+    },
   },
   {
-    label: 'Diplomatic Summit',
     url: '/src/assets/images/diplomatic_summit_hall_1797539065917.jpg',
+    labels: {
+      ar: 'قاعة القمة الدبلوماسية الدولية',
+      zgh_tifinagh: 'ⵜⴰⵏⴰⵎⵓⵔⵜ ⵜⴰⴷⵉⴱⵍⵓⵎⴰⵙⵉⵜ',
+      zgh_latin: 'Tadiplumasit tagraɣlant',
+      en: 'Diplomatic Summit Hall',
+      fr: 'Salle du Sommet Diplomatique',
+      zh: '外交峰会大厅',
+      es: 'Sala de Cumbre Diplomática',
+      tr: 'Diplomatik Zirve Salonu',
+    },
   },
-];
+] as const;
+
+const PUBLISH_UI: Record<
+  LanguageCode,
+  {
+    coverVisualLabel: string;
+    headlinePlaceholder: string;
+    subheadlinePlaceholder: string;
+    excerptPlaceholder: string;
+    bodyPlaceholder: string;
+  }
+> = {
+  ar: {
+    coverVisualLabel: 'صورة الغلاف الصحفية',
+    headlinePlaceholder: 'العنوان الرئيسي للمقال (8 - 12 كلمة)...',
+    subheadlinePlaceholder: 'العنوان الفرعي / التمهيد...',
+    excerptPlaceholder: 'مختصر يظهر في البطاقة...',
+    bodyPlaceholder: 'اكتب نص المقال كاملاً مع مراعاة قواعد التحرير الإلكتروني (الفقرات القصيرة، الدقة، الموضوعية)...',
+  },
+  zgh_tifinagh: {
+    coverVisualLabel: 'ⵜⴰⵡⵍⴰⴼⵜ ⵏ ⵓⵎⴰⴳⵔⴰⴷ',
+    headlinePlaceholder: 'ⴰⵣⵡⵍ ⴰⵎⵇⵇⵔⴰⵏ ⵏ ⵓⵎⴰⴳⵔⴰⴷ...',
+    subheadlinePlaceholder: 'ⴰⵣⵡⵍ ⴰⵎⵥⵢⴰⵏ...',
+    excerptPlaceholder: 'ⴰⴳⵣⵓⵍ ⵏ ⵓⵎⴰⴳⵔⴰⴷ...',
+    bodyPlaceholder: 'ⴰⵔⵓ ⴰⴹⵕⵉⵙ ⵏ ⵓⵎⴰⴳⵔⴰⴷ ⵙ ⵜⴼⵙⵙⵉ ⴷ ⵜⵉⴷⵜ...',
+  },
+  zgh_latin: {
+    coverVisualLabel: 'Tugna n udlis n umagrad',
+    headlinePlaceholder: 'Azwel agejdan n umagrad...',
+    subheadlinePlaceholder: 'Azwel wis sin...',
+    excerptPlaceholder: 'Agzul n umagrad...',
+    bodyPlaceholder: 'Aru aḍris ummid n umagrad s tseddi d tmusni...',
+  },
+  en: {
+    coverVisualLabel: 'Editorial Cover Visual',
+    headlinePlaceholder: 'Main Headline (8–12 words)...',
+    subheadlinePlaceholder: 'Subheadline / Editorial Deck...',
+    excerptPlaceholder: 'Short card summary excerpt...',
+    bodyPlaceholder: 'Write full article body following web journalism standards (scannable paragraphs, accuracy, objectivity)...',
+  },
+  fr: {
+    coverVisualLabel: 'Visuel de couverture éditorial',
+    headlinePlaceholder: 'Titre principal de l’article (8–12 mots)...',
+    subheadlinePlaceholder: 'Sous-titre / Chapô...',
+    excerptPlaceholder: 'Résumé court pour la carte...',
+    bodyPlaceholder: 'Rédigez l’article complet selon les principes de l’écriture web (clarté, précision, objectivité)...',
+  },
+  zh: {
+    coverVisualLabel: '报道封面图片',
+    headlinePlaceholder: '主标题（建议8–12词）...',
+    subheadlinePlaceholder: '副标题 / 导语...',
+    excerptPlaceholder: '卡片摘要简介...',
+    bodyPlaceholder: '请按照数字新闻写作规范撰写正文（段落清晰、事实准确、客观中立）...',
+  },
+  es: {
+    coverVisualLabel: 'Imagen de portada editorial',
+    headlinePlaceholder: 'Titular principal del artículo...',
+    subheadlinePlaceholder: 'Subtítulo / Entradilla...',
+    excerptPlaceholder: 'Resumen breve para la tarjeta...',
+    bodyPlaceholder: 'Redacta el artículo completo con claridad, precisión y objetividad digital...',
+  },
+  tr: {
+    coverVisualLabel: 'Editoryal Kapak Görseli',
+    headlinePlaceholder: 'Ana Haber Başlığı...',
+    subheadlinePlaceholder: 'Alt Başlık / Spot...',
+    excerptPlaceholder: 'Kart için kısa özet...',
+    bodyPlaceholder: 'Dijital gazetecilik ilkelerine uygun tam haber metnini yazın...',
+  },
+};
 
 export function PublishArticlePage({
   language,
@@ -53,6 +166,7 @@ export function PublishArticlePage({
   onBackHome,
 }: PublishArticlePageProps) {
   const t = UI_TRANSLATIONS[language];
+  const pubUi = PUBLISH_UI[language] || PUBLISH_UI.ar;
   const [title, setTitle] = useState('');
   const [subheadline, setSubheadline] = useState('');
   const [excerpt, setExcerpt] = useState('');
@@ -60,7 +174,7 @@ export function PublishArticlePage({
   const [sectionId, setSectionId] = useState<Exclude<SectionId, 'home'>>('national');
   const [format, setFormat] = useState<JournalisticFormat>('المقال الرقمي');
   const [channelId, setChannelId] = useState<NetworkChannelId>('live');
-  const [imageUrl, setImageUrl] = useState(IMAGE_PRESETS[0].url);
+  const [imageUrl, setImageUrl] = useState<string>(IMAGE_PRESETS[0].url);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
@@ -235,9 +349,7 @@ export function PublishArticlePage({
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder={
-                language === 'ar' ? 'العنوان الرئيسي للمقال (8 - 12 كلمة)...' : 'Main Headline...'
-              }
+              placeholder={pubUi.headlinePlaceholder}
               className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 font-bold"
             />
 
@@ -246,7 +358,7 @@ export function PublishArticlePage({
               required
               value={subheadline}
               onChange={(e) => setSubheadline(e.target.value)}
-              placeholder={language === 'ar' ? 'العنوان الفرعي / التمهيد...' : 'Subheadline...'}
+              placeholder={pubUi.subheadlinePlaceholder}
               className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
             />
 
@@ -255,13 +367,13 @@ export function PublishArticlePage({
               required
               value={excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
-              placeholder={language === 'ar' ? 'مختصر يظهر في البطاقة...' : 'Short summary excerpt...'}
+              placeholder={pubUi.excerptPlaceholder}
               className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950"
             />
 
             <div>
               <label className="block text-xs font-bold mb-1 text-slate-700 dark:text-slate-300">
-                Cover Visual
+                {pubUi.coverVisualLabel}
               </label>
               <select
                 value={imageUrl}
@@ -270,7 +382,7 @@ export function PublishArticlePage({
               >
                 {IMAGE_PRESETS.map((p) => (
                   <option key={p.url} value={p.url}>
-                    {p.label}
+                    {p.labels[language]}
                   </option>
                 ))}
               </select>
@@ -281,11 +393,7 @@ export function PublishArticlePage({
               rows={8}
               value={contentText}
               onChange={(e) => setContentText(e.target.value)}
-              placeholder={
-                language === 'ar'
-                  ? 'اكتب نص المقال كاملاً مع مراعاة قواعد التحرير الإلكتروني (الفقرات القصيرة، الدقة، الموضوعية)...'
-                  : 'Write full article body...'
-              }
+              placeholder={pubUi.bodyPlaceholder}
               className="w-full px-3 py-2.5 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 leading-relaxed"
             />
 

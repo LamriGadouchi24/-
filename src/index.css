@@ -148,9 +148,48 @@
   animation-play-state: paused;
 }
 
+@keyframes orb-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orb-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.orb-orbital-ring {
+  background: conic-gradient(
+    from 0deg,
+    #0284c7,
+    #38bdf8,
+    #1d4ed8,
+    #7dd3fc,
+    #0284c7
+  );
+  animation: orb-spin 7s linear infinite;
+}
+
+.orb-ambient-pulse {
+  animation: orb-pulse 3.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ticker-track-rtl,
-  .ticker-track-ltr {
+  .ticker-track-ltr,
+  .orb-orbital-ring,
+  .orb-ambient-pulse {
     animation: none;
   }
   html {

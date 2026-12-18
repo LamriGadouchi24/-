@@ -43,7 +43,7 @@ export function AboutPage({ language, onBackHome }: AboutPageProps) {
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
           <LogoMark variant="header" />
-          <EmblemsBar />
+          <EmblemsBar variant="surface" />
         </div>
 
         <div className="space-y-3">
@@ -114,6 +114,9 @@ export function AboutPage({ language, onBackHome }: AboutPageProps) {
               src={SITE_CONFIG.creatorPortraitPath}
               alt={t.aboutCreatorTitle}
               referrerPolicy="no-referrer"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
               className="w-48 h-48 sm:w-56 sm:h-56 object-cover portrait-vignette-mask"
             />
           </div>

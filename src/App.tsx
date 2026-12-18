@@ -22,6 +22,7 @@ import { BreakingTicker } from './components/BreakingTicker';
 import { ContactPage } from './components/ContactPage';
 import { DiplomaticDossierPage } from './components/DiplomaticDossierPage';
 import { EditorialStudioPage } from './components/EditorialStudioPage';
+import { FloatingAiOrb } from './components/FloatingAiOrb';
 import { Footer } from './components/Footer';
 import { ForYouPage } from './components/ForYouPage';
 import { GamesHubPage } from './components/GamesHubPage';
@@ -505,7 +506,6 @@ export function App() {
             savedCount={savedIds.length}
             onOpenReadingList={() => setReadingListOpen(true)}
             onOpenLive={() => setLiveModalOpen(true)}
-            onOpenAiChat={() => setAiChatOpen(true)}
             user={user}
             onOpenAuth={() => setAuthModalOpen(true)}
             onLogout={handleLogout}
@@ -686,11 +686,18 @@ export function App() {
         onAuthenticated={handleAuthenticated}
       />
 
+      {!hideChromeForFocus && !aiChatOpen && (
+        <FloatingAiOrb
+          language={language}
+          onOpen={() => setAiChatOpen(true)}
+        />
+      )}
+
       {toastMsg && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 end-5 z-50 flex items-center gap-2 px-4 py-2.5 bg-slate-900 dark:bg-sky-600 text-white text-xs font-bold shadow-xl border border-slate-700 dark:border-sky-400"
+          className="fixed top-24 end-4 sm:end-6 z-50 flex items-center gap-2 px-4 py-2.5 bg-slate-900 dark:bg-sky-600 text-white text-xs font-bold shadow-xl border border-slate-700 dark:border-sky-400"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-white shrink-0" />
           <span>{toastMsg}</span>

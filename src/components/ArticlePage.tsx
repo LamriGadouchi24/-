@@ -378,7 +378,7 @@ export function ArticlePage({
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label={ext.backToTop}
           title={ext.backToTop}
-          className="fixed bottom-4 end-4 z-40 p-2.5 bg-blue-700 hover:bg-blue-600 text-white shadow-lg cursor-pointer print:hidden"
+          className="fixed bottom-22 end-5 sm:bottom-24 sm:end-6 z-30 w-10 h-10 rounded-full flex items-center justify-center bg-blue-700 hover:bg-blue-600 text-white shadow-lg border border-sky-400/40 cursor-pointer print:hidden"
         >
           <ArrowUp className="w-4 h-4" />
         </button>

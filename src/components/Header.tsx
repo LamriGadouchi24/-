@@ -1,10 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Bookmark,
   Compass,
   FilePlus2,
   Gamepad2,
-  Globe,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -51,7 +50,6 @@ interface HeaderProps {
   savedCount: number;
   onOpenReadingList: () => void;
   onOpenLive: () => void;
-  onOpenAiChat: () => void;
   user: UserAccount | null;
   onOpenAuth: () => void;
   onLogout: () => void;
@@ -72,40 +70,20 @@ export function Header({
   savedCount,
   onOpenReadingList,
   onOpenLive,
-  onOpenAiChat,
   user,
   onOpenAuth,
   onLogout,
 }: HeaderProps) {
   const t = UI_TRANSLATIONS[language];
   const ext = EXTENDED_UI[language];
-  const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (searchTriggerTick > 0) {
       setSearchOpen(true);
     }
   }, [searchTriggerTick]);
-
-  useEffect(() => {
-    const handleOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setLangDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
-
-  const currentLangOption =
-    LANGUAGE_OPTIONS.find((item) => item.code === language) ||
-    LANGUAGE_OPTIONS[2];
 
   const handlePrint = () => {
     window.print();
@@ -121,9 +99,45 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 print:hidden">
-      {/* Row 1: Top Identity, Emblems, Standalone Pages, Globe Selector & Reader Toolbar */}
-      <div className="bg-slate-950 text-slate-100 dark:bg-black border-b border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+      {/* Row 0: Direct Single-Click Inline 8-Language Switcher Bar */}
+      <nav
+        aria-label="Language switcher"
+        className="bg-slate-900 dark:bg-black text-slate-300 border-b border-slate-800"
+      >
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-start sm:justify-center overflow-x-auto no-scrollbar py-1 gap-0.5 text-[11px] sm:text-xs">
+          {LANGUAGE_OPTIONS.map((opt, idx) => {
+            const isActive = language === opt.code;
+            return (
+              <div key={opt.code} className="inline-flex items-center shrink-0">
+                <button
+                  type="button"
+                  onClick={() => onChangeLanguage(opt.code)}
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`px-2 py-0.5 whitespace-nowrap transition-colors cursor-pointer rounded-[2px] ${
+                    isActive
+                      ? 'bg-sky-600 text-white font-bold shadow-xs'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/80 font-medium'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+                {idx < LANGUAGE_OPTIONS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="text-slate-600 dark:text-slate-700 select-none px-0.5 text-[10px]"
+                  >
+                    |
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Row 1: Top Identity, Emblems, Standalone Pages & Reader Toolbar */}
+      <div className="bg-slate-950 text-slate-100 dark:bg-slate-950 border-b border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-1 flex flex-wrap items-center justify-between gap-2 text-xs">
           {/* Start side: National Emblems + Date + Live + Standalone links */}
           <div className="flex items-center flex-wrap gap-2.5 sm:gap-3.5">
             <EmblemsBar />
@@ -174,99 +188,8 @@ export function Header({
             </nav>
           </div>
 
-          {/* End side: Compact Globe Lang Selector, Comfort Theme, Font Size, Auth/CMS Studio, Reading List, Circular ⵣ AI */}
+          {/* End side: Comfort Theme, Font Size, Search, Auth/CMS Studio, Reading List */}
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Viewport-Safe Organized Grid Language Selector (Zero Clipping) */}
-            <div className="relative" ref={dropdownRef}>
-              <button
-                type="button"
-                onClick={() => setLangDropdownOpen((prev) => !prev)}
-                aria-expanded={langDropdownOpen}
-                aria-label="Select interface language"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-slate-700 hover:border-sky-400 text-slate-100 hover:text-sky-300 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Globe className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                <span className="font-semibold text-[11px] sm:text-xs">
-                  {currentLangOption.label}
-                </span>
-              </button>
-
-              {langDropdownOpen && (
-                <>
-                  {/* Mobile & Small Tablet Backdrop + Centered Viewport Modal */}
-                  <div
-                    className="sm:hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
-                    onClick={() => setLangDropdownOpen(false)}
-                  >
-                    <div
-                      className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-4 space-y-3 text-slate-900 dark:text-slate-100"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-2">
-                        <span className="text-xs font-bold flex items-center gap-1.5">
-                          <Globe className="w-4 h-4 text-sky-500" />
-                          <span>8 Languages</span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setLangDropdownOpen(false)}
-                          className="p-1 text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-                          aria-label="Close"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {LANGUAGE_OPTIONS.map((opt, idx) => (
-                          <button
-                            key={opt.code}
-                            type="button"
-                            onClick={() => {
-                              onChangeLanguage(opt.code);
-                              setLangDropdownOpen(false);
-                            }}
-                            className={`text-start px-3 py-2.5 text-xs border transition-colors cursor-pointer flex items-center justify-between gap-1 ${
-                              language === opt.code
-                                ? 'bg-sky-600 text-white border-sky-600 font-bold'
-                                : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-sky-500'
-                            }`}
-                          >
-                            <span className="truncate">{opt.label}</span>
-                            <span className="text-[10px] opacity-70 shrink-0">
-                              {idx + 1}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Desktop Organized 2x4 Grid Popover */}
-                  <div className="hidden sm:grid grid-cols-2 gap-1.5 p-2.5 absolute end-0 mt-1.5 w-[340px] max-w-[92vw] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl z-50 text-slate-900 dark:text-slate-100">
-                    {LANGUAGE_OPTIONS.map((opt, idx) => (
-                      <button
-                        key={opt.code}
-                        type="button"
-                        onClick={() => {
-                          onChangeLanguage(opt.code);
-                          setLangDropdownOpen(false);
-                        }}
-                        className={`text-start px-2.5 py-2 text-xs border flex items-center justify-between gap-1.5 transition-colors cursor-pointer ${
-                          language === opt.code
-                            ? 'bg-sky-600 text-white border-sky-600 font-bold'
-                            : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-sky-500'
-                        }`}
-                      >
-                        <span className="truncate">{opt.nativeName}</span>
-                        <span className="text-[10px] opacity-65 shrink-0">
-                          {idx + 1}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
 
             {/* Light / Warm Sepia / Dark Comfort Theme Toggle */}
             <button
@@ -389,17 +312,6 @@ export function Header({
             >
               <Bookmark className="w-3.5 h-3.5 text-sky-400" />
               <span className="font-bold">{savedCount}</span>
-            </button>
-
-            {/* Circular AI Chat Assistant Button with Centered ⵣ Symbol */}
-            <button
-              type="button"
-              onClick={onOpenAiChat}
-              title={t.aiAssistantTitle}
-              aria-label={t.aiAssistantTitle}
-              className="w-7 h-7 rounded-full bg-gradient-to-br from-sky-500 to-blue-700 hover:from-sky-400 hover:to-blue-600 text-white font-bold flex items-center justify-center shadow-md ring-2 ring-sky-400/50 transition-transform hover:scale-105 cursor-pointer text-sm leading-none"
-            >
-              <span aria-hidden="true">ⵣ</span>
             </button>
           </div>
         </div>

@@ -343,7 +343,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: 'المقر: جامعة قسنطينة 3، كلية علوم الإعلام والاتصال والسمعي البصري، قسم الصحافة المكتوبة (الفوج الثالث - المجموعة الأولى)',
     footerPreparedBy: 'إعداد وإشراف الطالب: العمري قدوشي (Lamri Gadouchi) — سنة ثالثة ليسانس، السداسي الخامس 2026/2027',
     copyrightLine:
-      'جميع الحقوق محفوظة © 2026 - مدار برس | تأسس بتاريخ: 17 ديسمبر 2026 | المقر: جامعة قسنطينة 3، كلية علوم الإعلام والاتصال والسمعي البصري، قسم الصحافة المكتوبة (الفوج الثالث - المجموعة الأولى) | إعداد وإشراف الطالب: العمري قدوشي (Lamri Gadouchi) - سنة ثالثة ليسانس - السداسي الخامس 2026/2027 - مقياس: فنيات التحرير في الصحافة الإلكترونية',
+      'جميع الحقوق محفوظة © 2026 - مدار برس | تأسس بتاريخ: 17 ديسمبر 2026 | المقر: جامعة قسنطينة 3، كلية علوم الإعلام والاتصال والسمعي البصري، قسم الصحافة المكتوبة (الفوج الثالث - المجموعة الأولى) | إعداد وإشراف الطالب: العمري قدوشي (Lamri Gadouchi) - سنة ثالثة ليسانس - السداسي الخامس 2026/2027',
     readingListEmptyTitle: 'قائمة القراءة فارغة حالياً',
     readingListEmptyDesc: 'احفظ المقالات والتقارير للعودة إليها لاحقاً أو طباعتها.',
     readingListClearAll: 'إفراغ القائمة',
@@ -1075,7 +1075,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: 'HQ: University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism (Group 3 - Subgroup 1)',
     footerPreparedBy: 'Prepared and Supervised by: Lamri Gadouchi — 3rd Year Bachelor (Licence), 5th Semester 2026/2027',
     copyrightLine:
-      'All Rights Reserved © 2026 - Madar Press | Founded: December 17, 2026 | Headquarters: University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism (Group 3 - Subgroup 1) | Prepared and Supervised by: Lamri Gadouchi - 3rd Year Bachelor (Licence), 5th Semester 2026/2027 | Course: Electronic Journalism Editing Techniques',
+      'All Rights Reserved © 2026 - Madar Press | Founded: December 17, 2026 | Headquarters: University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism (Group 3 - Subgroup 1) | Prepared and Supervised by: Lamri Gadouchi - 3rd Year Bachelor (Licence), 5th Semester 2026/2027',
     readingListEmptyTitle: 'Your reading list is empty',
     readingListEmptyDesc: 'Save stories from any section to revisit or print later.',
     readingListClearAll: 'Clear All',
