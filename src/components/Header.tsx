@@ -360,7 +360,7 @@ export function Header({
           className="cursor-pointer focus:outline-none shrink-0"
           aria-label={t.siteName}
         >
-          <LogoMark variant="header" />
+          <LogoMark variant="header" language={language} />
         </button>
 
         {/* Scrollable Primary Sections Nav */}

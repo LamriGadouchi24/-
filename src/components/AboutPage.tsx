@@ -42,7 +42,7 @@ export function AboutPage({ language, onBackHome }: AboutPageProps) {
       {/* 1. Madar Press Platform Overview & Dec 17 2026 Origin */}
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
-          <LogoMark variant="header" />
+          <LogoMark variant="header" language={language} />
           <EmblemsBar variant="surface" />
         </div>
 

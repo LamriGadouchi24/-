@@ -14,7 +14,9 @@ export interface AlgiersDateParts {
 
 export interface CalendarEntry {
   label: string;
+  weekday?: string;
   value: string;
+  tooltip?: string;
 }
 
 export interface TripleCalendarSnapshot {
@@ -36,85 +38,138 @@ const WEEKDAY_SHORT_MAP: Record<string, number> = {
 
 const LABELS: Record<
   LanguageCode,
-  { gregorian: string; hijri: string; amazigh: string; hijriEra: string; amazighEra: string }
+  { gregorian: string; hijri: string; amazigh: string; hijriEra: string }
 > = {
   ar: {
     gregorian: 'الميلادي',
     hijri: 'الهجري',
     amazigh: 'الأمازيغي',
     hijriEra: 'هـ',
-    amazighEra: '',
   },
   zgh_tifinagh: {
     gregorian: 'ⴰⴳⵔⵉⴳⵓⵔⵉ',
     hijri: 'ⴰⵀⵉⵊⵔⵉ',
     amazigh: 'ⴰⵎⴰⵣⵉⵖ',
     hijriEra: 'ⵀ',
-    amazighEra: '',
   },
   zgh_latin: {
     gregorian: 'Agriguri',
     hijri: 'Ahijri',
     amazigh: 'Amaziɣ',
     hijriEra: 'AH',
-    amazighEra: '',
   },
   en: {
     gregorian: 'Gregorian',
     hijri: 'Hijri',
     amazigh: 'Amazigh',
     hijriEra: 'AH',
-    amazighEra: '',
   },
   fr: {
     gregorian: 'Grégorien',
     hijri: 'Hégirien',
     amazigh: 'Amazigh',
     hijriEra: 'H',
-    amazighEra: '',
   },
   zh: {
     gregorian: '公历',
     hijri: '伊历',
     amazigh: '阿马齐格历',
     hijriEra: '年',
-    amazighEra: '',
   },
   es: {
     gregorian: 'Gregoriano',
     hijri: 'Hégira',
     amazigh: 'Amazigh',
     hijriEra: 'H',
-    amazighEra: '',
   },
   tr: {
     gregorian: 'Miladi',
     hijri: 'Hicri',
     amazigh: 'Amazigh',
     hijriEra: 'H',
-    amazighEra: '',
   },
 };
 
-// Matches existing weekday conventions in src/config/i18n.ts
-const AMAZIGH_TIFINAGH_WEEKDAYS = [
-  'ⴰⵙⴰⵎⴰⵙ', // Sun
-  'ⴰⵢⵏⴰⵙ',   // Mon
-  'ⴰⵙⵉⵏⴰⵙ', // Tue
-  'ⴰⴽⵕⴰⵙ',  // Wed
-  'ⴰⴽⵡⴰⵙ',  // Thu
-  'ⴰⵙⵉⵎⵡⴰⵙ', // Fri
-  'ⴰⵙⵉⴹⵢⴰⵙ', // Sat
+// Authentic Amazigh weekday names (0=Sun..6=Sat)
+const AMAZIGH_WEEKDAYS_TIFINAGH = [
+  'ⴰⵙⴰⵎⴰⵙ', // Sun (asamas)
+  'ⴰⵢⵏⴰⵙ',   // Mon (aynas)
+  'ⴰⵙⵉⵏⴰⵙ', // Tue (asinas)
+  'ⴰⴽⵕⴰⵙ',  // Wed (akras)
+  'ⴰⴽⵡⴰⵙ',  // Thu (akwas)
+  'ⴰⵙⵉⵎⵡⴰⵙ', // Fri (esimwas)
+  'ⴰⵙⵉⴹⵢⴰⵙ', // Sat (asidyas)
 ];
 
-const AMAZIGH_LATIN_WEEKDAYS = [
-  'Asamas',  // Sun
-  'Aynas',   // Mon
-  'Asinas',  // Tue
-  'Akṛas',   // Wed
-  'Akwas',   // Thu
-  'Asimwas', // Fri
-  'Asiḍyas', // Sat
+const AMAZIGH_WEEKDAYS_LATIN = [
+  'Asamas',
+  'Aynas',
+  'Asinas',
+  'Akṛas',
+  'Akwas',
+  'Asimwas',
+  'Asiḍyas',
+];
+
+const AMAZIGH_WEEKDAYS_AR = [
+  'أساماس',
+  'أيناس',
+  'أسيناس',
+  'أكراس',
+  'أكواس',
+  'أسيمواس',
+  'أسيضياس',
+];
+
+// Classical pre-Islamic Arabic weekday names (أسماء الأيام العربية القديمة / الجاهلية)
+const CLASSICAL_ARABIC_WEEKDAYS_AR = [
+  'الأول',    // Sunday
+  'الأهون',   // Monday
+  'الجُبار',   // Tuesday
+  'الدُّبار',  // Wednesday
+  'المُؤنس',   // Thursday
+  'العَرُوبة', // Friday
+  'الشِّيار',  // Saturday
+];
+
+const CLASSICAL_ARABIC_WEEKDAYS_LATIN = [
+  'Al-Awwal',
+  'Al-Ahwan',
+  'Al-Jubār',
+  'Ad-Dubār',
+  "Al-Mu'nis",
+  'Al-ʿArūbah',
+  'Ash-Shiyār',
+];
+
+const CLASSICAL_ARABIC_WEEKDAYS_TIFINAGH = [
+  'ⴰⵍ-ⴰⵡⵡⴰⵍ',
+  'ⴰⵍ-ⴰⵀⵡⴰⵏ',
+  'ⴰⵍ-ⵊⵓⴱⴰⵔ',
+  'ⴰⴷ-ⴷⵓⴱⴰⵔ',
+  'ⴰⵍ-ⵎⵓⵏⵉⵙ',
+  'ⴰⵍ-ⵄⴰⵔⵓⴱⴰ',
+  'ⴰⵛ-ⵛⵉⵢⴰⵔ',
+];
+
+const STANDARD_AR_WEEKDAYS = [
+  'الأحد',
+  'الإثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+];
+
+const STANDARD_EN_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
 ];
 
 // Traditional Algerian / North African Gregorian month names in Amazigh
@@ -416,7 +471,6 @@ export function getAlgiersDateParts(date: Date = new Date()): AlgiersDateParts {
       second: Number(get('second')) || 0,
     };
   } catch {
-    // UTC+1 fallback if timezone database is unavailable
     const dz = new Date(date.getTime() + 60 * 60 * 1000);
     return {
       year: dz.getUTCFullYear(),
@@ -441,7 +495,7 @@ export function getAlgiersDateParts(date: Date = new Date()): AlgiersDateParts {
  */
 export function computeAmazighDate(parts: AlgiersDateParts): {
   year: number;
-  monthIndex: number; // 0..11 (0 = Yennayer, 11 = Dujember)
+  monthIndex: number;
   day: number;
 } {
   const { year: gYear, month: gMonth, day: gDay } = parts;
@@ -455,7 +509,6 @@ export function computeAmazighDate(parts: AlgiersDateParts): {
     };
   }
 
-  // Before the 12th of the Gregorian month: still in previous Amazigh month
   const prevGMonth = gMonth === 1 ? 12 : gMonth - 1;
   const prevGYear = gMonth === 1 ? gYear - 1 : gYear;
   const prevMonthDays = daysInGregorianMonth(prevGYear, prevGMonth);
@@ -469,7 +522,7 @@ export function computeAmazighDate(parts: AlgiersDateParts): {
 
 function getHijriNumericParts(date: Date): {
   year: number;
-  month: number; // 1..12
+  month: number;
   day: number;
 } | null {
   const localesToTry = [
@@ -489,7 +542,6 @@ function getHijriNumericParts(date: Date): {
       });
       const parts = fmt.formatToParts(date);
       const parseNum = (s: string) => {
-        // Normalize Eastern Arabic-Indic digits if returned
         const normalized = s.replace(/[٠-٩]/g, (d) =>
           String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))
         );
@@ -518,23 +570,78 @@ function getHijriNumericParts(date: Date): {
   return null;
 }
 
+function getAmazighWeekday(weekdayIndex: number, language: LanguageCode): string {
+  if (language === 'zgh_tifinagh') return AMAZIGH_WEEKDAYS_TIFINAGH[weekdayIndex] || '';
+  if (language === 'ar') return AMAZIGH_WEEKDAYS_AR[weekdayIndex] || '';
+  return AMAZIGH_WEEKDAYS_LATIN[weekdayIndex] || '';
+}
+
+function getClassicalHijriWeekday(
+  weekdayIndex: number,
+  language: LanguageCode
+): string {
+  if (language === 'ar') return CLASSICAL_ARABIC_WEEKDAYS_AR[weekdayIndex] || '';
+  if (language === 'zgh_tifinagh')
+    return CLASSICAL_ARABIC_WEEKDAYS_TIFINAGH[weekdayIndex] || '';
+  return CLASSICAL_ARABIC_WEEKDAYS_LATIN[weekdayIndex] || '';
+}
+
+function getHijriTooltip(weekdayIndex: number, language: LanguageCode): string {
+  const arOld = CLASSICAL_ARABIC_WEEKDAYS_AR[weekdayIndex];
+  const arStd = STANDARD_AR_WEEKDAYS[weekdayIndex];
+  const latinOld = CLASSICAL_ARABIC_WEEKDAYS_LATIN[weekdayIndex];
+  const enStd = STANDARD_EN_WEEKDAYS[weekdayIndex];
+  if (language === 'ar') {
+    return `${arOld}: من أسماء الأيام العربية القديمة (الجاهلية) — الموافق ليوم ${arStd}`;
+  }
+  if (language === 'fr') {
+    return `${latinOld} (${arOld}) : nom arabe ancien préislamique de la semaine (${arStd})`;
+  }
+  if (language === 'es') {
+    return `${latinOld} (${arOld}): nombre árabe clásico preislámico del día (${arStd})`;
+  }
+  if (language === 'tr') {
+    return `${latinOld} (${arOld}): İslam öncesi klasik Arapça gün adı (${arStd})`;
+  }
+  if (language === 'zh') {
+    return `${latinOld}（${arOld}）：古代前伊斯兰阿拉伯语星期名称（对应 ${enStd}）`;
+  }
+  if (language === 'zgh_tifinagh') {
+    return `${CLASSICAL_ARABIC_WEEKDAYS_TIFINAGH[weekdayIndex]} (${arOld}) — ⵉⵙⵎ ⴰⵄⵕⴰⴱ ⴰⵇⴱⵓⵔ (${arStd})`;
+  }
+  return `${latinOld} (${arOld}): Classical pre-Islamic Arabic weekday name (${enStd})`;
+}
+
+function getAmazighTooltip(weekdayIndex: number, language: LanguageCode): string {
+  const tif = AMAZIGH_WEEKDAYS_TIFINAGH[weekdayIndex];
+  const lat = AMAZIGH_WEEKDAYS_LATIN[weekdayIndex];
+  const ar = AMAZIGH_WEEKDAYS_AR[weekdayIndex];
+  if (language === 'ar') {
+    return `${ar} (${lat} / ${tif}) — اسم اليوم بالتقويم الأمازيغي`;
+  }
+  return `${lat} / ${tif} (${ar}) — Amazigh weekday name`;
+}
+
 function formatGregorian(
   date: Date,
   parts: AlgiersDateParts,
   language: LanguageCode
 ): string {
   if (language === 'zgh_tifinagh') {
-    const wd = AMAZIGH_TIFINAGH_WEEKDAYS[parts.weekdayIndex] || '';
+    const wd = AMAZIGH_WEEKDAYS_TIFINAGH[parts.weekdayIndex] || '';
     const mo = AMAZIGH_TIFINAGH_GREG_MONTHS[parts.month - 1] || '';
     return `${wd} ${parts.day} ${mo} ${parts.year}`;
   }
   if (language === 'zgh_latin') {
-    const wd = AMAZIGH_LATIN_WEEKDAYS[parts.weekdayIndex] || '';
+    const wd = AMAZIGH_WEEKDAYS_LATIN[parts.weekdayIndex] || '';
     const mo = AMAZIGH_LATIN_GREG_MONTHS[parts.month - 1] || '';
     return `${wd} ${parts.day} ${mo} ${parts.year}`;
   }
 
-  const localeMap: Record<Exclude<LanguageCode, 'zgh_tifinagh' | 'zgh_latin'>, string> = {
+  const localeMap: Record<
+    Exclude<LanguageCode, 'zgh_tifinagh' | 'zgh_latin'>,
+    string
+  > = {
     ar: 'ar-DZ-u-nu-latn',
     en: 'en-GB',
     fr: 'fr-FR',
@@ -560,18 +667,26 @@ function formatGregorian(
   }
 }
 
-function formatHijri(date: Date, language: LanguageCode): string {
+function formatHijri(
+  date: Date,
+  parts: AlgiersDateParts,
+  language: LanguageCode
+): { weekday: string; value: string; tooltip: string } {
+  const weekday = getClassicalHijriWeekday(parts.weekdayIndex, language);
+  const tooltip = getHijriTooltip(parts.weekdayIndex, language);
   const hijri = getHijriNumericParts(date);
+
   if (!hijri) {
     try {
-      return new Intl.DateTimeFormat('ar-DZ-u-ca-islamic', {
+      const fallback = new Intl.DateTimeFormat('ar-DZ-u-ca-islamic', {
         timeZone: ALGIERS_TIMEZONE,
         day: 'numeric',
         month: 'long',
         year: 'numeric',
       }).format(date);
+      return { weekday, value: fallback, tooltip };
     } catch {
-      return '';
+      return { weekday, value: '', tooltip };
     }
   }
 
@@ -580,31 +695,33 @@ function formatHijri(date: Date, language: LanguageCode): string {
     HIJRI_MONTH_NAMES.en[hijri.month - 1];
   const era = LABELS[language].hijriEra;
 
+  let value = `${hijri.day} ${monthName} ${hijri.year} ${era}`;
   if (language === 'zh') {
-    return `${hijri.year}${era}${monthName}${hijri.day}日`;
+    value = `${hijri.year}${era}${monthName}${hijri.day}日`;
+  } else if (language === 'es') {
+    value = `${hijri.day} de ${monthName} de ${hijri.year} ${era}`;
   }
-  if (language === 'ar') {
-    return `${hijri.day} ${monthName} ${hijri.year} ${era}`;
-  }
-  if (language === 'es') {
-    return `${hijri.day} de ${monthName} de ${hijri.year} ${era}`;
-  }
-  return `${hijri.day} ${monthName} ${hijri.year} ${era}`;
+
+  return { weekday, value, tooltip };
 }
 
 function formatAmazigh(
   parts: AlgiersDateParts,
   language: LanguageCode
-): string {
+): { weekday: string; value: string; tooltip: string } {
+  const weekday = getAmazighWeekday(parts.weekdayIndex, language);
+  const tooltip = getAmazighTooltip(parts.weekdayIndex, language);
   const amz = computeAmazighDate(parts);
   const monthName =
     AMAZIGH_MONTH_NAMES[language][amz.monthIndex] ||
     AMAZIGH_MONTH_NAMES.zgh_latin[amz.monthIndex];
 
-  if (language === 'zh') {
-    return `${amz.year}年${monthName}${amz.day}日`;
-  }
-  return `${amz.day} ${monthName} ${amz.year}`;
+  const value =
+    language === 'zh'
+      ? `${amz.year}年${monthName}${amz.day}日`
+      : `${amz.day} ${monthName} ${amz.year}`;
+
+  return { weekday, value, tooltip };
 }
 
 export function getTripleCalendarSnapshot(
@@ -613,6 +730,8 @@ export function getTripleCalendarSnapshot(
 ): TripleCalendarSnapshot {
   const parts = getAlgiersDateParts(date);
   const labels = LABELS[language];
+  const hijri = formatHijri(date, parts, language);
+  const amazigh = formatAmazigh(parts, language);
 
   return {
     gregorian: {
@@ -621,11 +740,15 @@ export function getTripleCalendarSnapshot(
     },
     hijri: {
       label: labels.hijri,
-      value: formatHijri(date, language),
+      weekday: hijri.weekday,
+      value: hijri.value,
+      tooltip: hijri.tooltip,
     },
     amazigh: {
       label: labels.amazigh,
-      value: formatAmazigh(parts, language),
+      weekday: amazigh.weekday,
+      value: amazigh.value,
+      tooltip: amazigh.tooltip,
     },
     dateKey: `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(
       parts.day
