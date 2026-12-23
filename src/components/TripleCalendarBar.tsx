@@ -72,21 +72,14 @@ export function TripleCalendarBar({ language }: TripleCalendarBarProps) {
           |
         </span>
 
-        {/* Hijri Calendar with Classical Pre-Islamic Arabic Weekday Name */}
-        <span
-          className="inline-flex items-center gap-1.5 whitespace-nowrap"
-          title={snapshot.hijri.tooltip}
-        >
+        {/* Hijri Calendar */}
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
           <MoonStar className="w-3 h-3 text-emerald-700 dark:text-emerald-400 shrink-0" />
           <span className="font-bold text-emerald-800 dark:text-emerald-400">
             {snapshot.hijri.label}:
           </span>
-          {snapshot.hijri.weekday && (
-            <span className="font-bold text-emerald-700 dark:text-emerald-300 underline decoration-dotted decoration-emerald-500/50 underline-offset-2 cursor-help">
-              {snapshot.hijri.weekday}
-            </span>
-          )}
           <span className="font-semibold text-slate-900 dark:text-slate-100">
+            {snapshot.hijri.weekday ? `${snapshot.hijri.weekday} ` : ''}
             {snapshot.hijri.value}
           </span>
         </span>
@@ -98,11 +91,8 @@ export function TripleCalendarBar({ language }: TripleCalendarBarProps) {
           |
         </span>
 
-        {/* Amazigh (Yennayer) Calendar with Authentic Amazigh Weekday Name */}
-        <span
-          className="inline-flex items-center gap-1.5 whitespace-nowrap"
-          title={snapshot.amazigh.tooltip}
-        >
+        {/* Amazigh (Yennayer) Calendar */}
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
           <span
             dir="ltr"
             style={{ transform: 'none', unicodeBidi: 'isolate' }}
@@ -114,12 +104,8 @@ export function TripleCalendarBar({ language }: TripleCalendarBarProps) {
           <span className="font-bold text-amber-700 dark:text-amber-400">
             {snapshot.amazigh.label}:
           </span>
-          {snapshot.amazigh.weekday && (
-            <span className="font-bold text-amber-800 dark:text-amber-300 underline decoration-dotted decoration-amber-500/50 underline-offset-2 cursor-help">
-              {snapshot.amazigh.weekday}
-            </span>
-          )}
           <span className="font-semibold text-slate-900 dark:text-slate-100">
+            {snapshot.amazigh.weekday ? `${snapshot.amazigh.weekday} ` : ''}
             {snapshot.amazigh.value}
           </span>
         </span>

@@ -16,7 +16,6 @@ export interface CalendarEntry {
   label: string;
   weekday?: string;
   value: string;
-  tooltip?: string;
 }
 
 export interface TripleCalendarSnapshot {
@@ -90,87 +89,57 @@ const LABELS: Record<
   },
 };
 
-// Authentic Amazigh weekday names (0=Sun..6=Sat)
-const AMAZIGH_WEEKDAYS_TIFINAGH = [
-  'ⴰⵙⴰⵎⴰⵙ', // Sun (asamas)
-  'ⴰⵢⵏⴰⵙ',   // Mon (aynas)
-  'ⴰⵙⵉⵏⴰⵙ', // Tue (asinas)
-  'ⴰⴽⵕⴰⵙ',  // Wed (akras)
-  'ⴰⴽⵡⴰⵙ',  // Thu (akwas)
-  'ⴰⵙⵉⵎⵡⴰⵙ', // Fri (esimwas)
-  'ⴰⵙⵉⴹⵢⴰⵙ', // Sat (asidyas)
-];
-
-const AMAZIGH_WEEKDAYS_LATIN = [
-  'Asamas',
-  'Aynas',
-  'Asinas',
-  'Akṛas',
-  'Akwas',
-  'Asimwas',
-  'Asiḍyas',
-];
-
-const AMAZIGH_WEEKDAYS_AR = [
-  'أساماس',
-  'أيناس',
-  'أسيناس',
-  'أكراس',
-  'أكواس',
-  'أسيمواس',
-  'أسيضياس',
-];
-
-// Classical pre-Islamic Arabic weekday names (أسماء الأيام العربية القديمة / الجاهلية)
-const CLASSICAL_ARABIC_WEEKDAYS_AR = [
-  'الأول',    // Sunday
-  'الأهون',   // Monday
-  'الجُبار',   // Tuesday
-  'الدُّبار',  // Wednesday
-  'المُؤنس',   // Thursday
-  'العَرُوبة', // Friday
-  'الشِّيار',  // Saturday
-];
-
-const CLASSICAL_ARABIC_WEEKDAYS_LATIN = [
-  'Al-Awwal',
-  'Al-Ahwan',
-  'Al-Jubār',
-  'Ad-Dubār',
-  "Al-Mu'nis",
-  'Al-ʿArūbah',
-  'Ash-Shiyār',
-];
-
-const CLASSICAL_ARABIC_WEEKDAYS_TIFINAGH = [
-  'ⴰⵍ-ⴰⵡⵡⴰⵍ',
-  'ⴰⵍ-ⴰⵀⵡⴰⵏ',
-  'ⴰⵍ-ⵊⵓⴱⴰⵔ',
-  'ⴰⴷ-ⴷⵓⴱⴰⵔ',
-  'ⴰⵍ-ⵎⵓⵏⵉⵙ',
-  'ⴰⵍ-ⵄⴰⵔⵓⴱⴰ',
-  'ⴰⵛ-ⵛⵉⵢⴰⵔ',
-];
-
-const STANDARD_AR_WEEKDAYS = [
-  'الأحد',
-  'الإثنين',
-  'الثلاثاء',
-  'الأربعاء',
-  'الخميس',
-  'الجمعة',
-  'السبت',
-];
-
-const STANDARD_EN_WEEKDAYS = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-];
+// Standard modern weekday names mapped dynamically to the active site language (0=Sun..6=Sat)
+const MODERN_WEEKDAYS: Record<LanguageCode, string[]> = {
+  ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+  zgh_tifinagh: [
+    'ⴰⵙⴰⵎⴰⵙ',
+    'ⴰⵢⵏⴰⵙ',
+    'ⴰⵙⵉⵏⴰⵙ',
+    'ⴰⴽⵕⴰⵙ',
+    'ⴰⴽⵡⴰⵙ',
+    'ⴰⵙⵉⵎⵡⴰⵙ',
+    'ⴰⵙⵉⴹⵢⴰⵙ',
+  ],
+  zgh_latin: [
+    'Asamas',
+    'Aynas',
+    'Asinas',
+    'Akṛas',
+    'Akwas',
+    'Asimwas',
+    'Asiḍyas',
+  ],
+  en: [
+    'Sunday',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+  ],
+  fr: ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'],
+  zh: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+  es: [
+    'domingo',
+    'lunes',
+    'martes',
+    'miércoles',
+    'jueves',
+    'viernes',
+    'sábado',
+  ],
+  tr: [
+    'Pazar',
+    'Pazartesi',
+    'Salı',
+    'Çarşamba',
+    'Perşembe',
+    'Cuma',
+    'Cumartesi',
+  ],
+};
 
 // Traditional Algerian / North African Gregorian month names in Amazigh
 const AMAZIGH_TIFINAGH_GREG_MONTHS = [
@@ -203,7 +172,7 @@ const AMAZIGH_LATIN_GREG_MONTHS = [
   'Dujamber',
 ];
 
-// Authentic Amazigh (Yennayer) agrarian calendar month names localized across all 8 site languages
+// Authentic Amazigh (Yennayer) calendar month names localized across all 8 site languages
 const AMAZIGH_MONTH_NAMES: Record<LanguageCode, string[]> = {
   ar: [
     'ينّاير',
@@ -570,56 +539,8 @@ function getHijriNumericParts(date: Date): {
   return null;
 }
 
-function getAmazighWeekday(weekdayIndex: number, language: LanguageCode): string {
-  if (language === 'zgh_tifinagh') return AMAZIGH_WEEKDAYS_TIFINAGH[weekdayIndex] || '';
-  if (language === 'ar') return AMAZIGH_WEEKDAYS_AR[weekdayIndex] || '';
-  return AMAZIGH_WEEKDAYS_LATIN[weekdayIndex] || '';
-}
-
-function getClassicalHijriWeekday(
-  weekdayIndex: number,
-  language: LanguageCode
-): string {
-  if (language === 'ar') return CLASSICAL_ARABIC_WEEKDAYS_AR[weekdayIndex] || '';
-  if (language === 'zgh_tifinagh')
-    return CLASSICAL_ARABIC_WEEKDAYS_TIFINAGH[weekdayIndex] || '';
-  return CLASSICAL_ARABIC_WEEKDAYS_LATIN[weekdayIndex] || '';
-}
-
-function getHijriTooltip(weekdayIndex: number, language: LanguageCode): string {
-  const arOld = CLASSICAL_ARABIC_WEEKDAYS_AR[weekdayIndex];
-  const arStd = STANDARD_AR_WEEKDAYS[weekdayIndex];
-  const latinOld = CLASSICAL_ARABIC_WEEKDAYS_LATIN[weekdayIndex];
-  const enStd = STANDARD_EN_WEEKDAYS[weekdayIndex];
-  if (language === 'ar') {
-    return `${arOld}: من أسماء الأيام العربية القديمة (الجاهلية) — الموافق ليوم ${arStd}`;
-  }
-  if (language === 'fr') {
-    return `${latinOld} (${arOld}) : nom arabe ancien préislamique de la semaine (${arStd})`;
-  }
-  if (language === 'es') {
-    return `${latinOld} (${arOld}): nombre árabe clásico preislámico del día (${arStd})`;
-  }
-  if (language === 'tr') {
-    return `${latinOld} (${arOld}): İslam öncesi klasik Arapça gün adı (${arStd})`;
-  }
-  if (language === 'zh') {
-    return `${latinOld}（${arOld}）：古代前伊斯兰阿拉伯语星期名称（对应 ${enStd}）`;
-  }
-  if (language === 'zgh_tifinagh') {
-    return `${CLASSICAL_ARABIC_WEEKDAYS_TIFINAGH[weekdayIndex]} (${arOld}) — ⵉⵙⵎ ⴰⵄⵕⴰⴱ ⴰⵇⴱⵓⵔ (${arStd})`;
-  }
-  return `${latinOld} (${arOld}): Classical pre-Islamic Arabic weekday name (${enStd})`;
-}
-
-function getAmazighTooltip(weekdayIndex: number, language: LanguageCode): string {
-  const tif = AMAZIGH_WEEKDAYS_TIFINAGH[weekdayIndex];
-  const lat = AMAZIGH_WEEKDAYS_LATIN[weekdayIndex];
-  const ar = AMAZIGH_WEEKDAYS_AR[weekdayIndex];
-  if (language === 'ar') {
-    return `${ar} (${lat} / ${tif}) — اسم اليوم بالتقويم الأمازيغي`;
-  }
-  return `${lat} / ${tif} (${ar}) — Amazigh weekday name`;
+function getModernWeekday(weekdayIndex: number, language: LanguageCode): string {
+  return MODERN_WEEKDAYS[language][weekdayIndex] || MODERN_WEEKDAYS.en[weekdayIndex] || '';
 }
 
 function formatGregorian(
@@ -627,15 +548,15 @@ function formatGregorian(
   parts: AlgiersDateParts,
   language: LanguageCode
 ): string {
+  const weekday = getModernWeekday(parts.weekdayIndex, language);
+
   if (language === 'zgh_tifinagh') {
-    const wd = AMAZIGH_WEEKDAYS_TIFINAGH[parts.weekdayIndex] || '';
     const mo = AMAZIGH_TIFINAGH_GREG_MONTHS[parts.month - 1] || '';
-    return `${wd} ${parts.day} ${mo} ${parts.year}`;
+    return `${weekday} ${parts.day} ${mo} ${parts.year}`;
   }
   if (language === 'zgh_latin') {
-    const wd = AMAZIGH_WEEKDAYS_LATIN[parts.weekdayIndex] || '';
     const mo = AMAZIGH_LATIN_GREG_MONTHS[parts.month - 1] || '';
-    return `${wd} ${parts.day} ${mo} ${parts.year}`;
+    return `${weekday} ${parts.day} ${mo} ${parts.year}`;
   }
 
   const localeMap: Record<
@@ -661,9 +582,10 @@ function formatGregorian(
       .format(date)
       .replace(/،/g, '');
   } catch {
-    return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(
-      parts.day
-    ).padStart(2, '0')}`;
+    return `${weekday} ${parts.year}-${String(parts.month).padStart(
+      2,
+      '0'
+    )}-${String(parts.day).padStart(2, '0')}`;
   }
 }
 
@@ -671,9 +593,8 @@ function formatHijri(
   date: Date,
   parts: AlgiersDateParts,
   language: LanguageCode
-): { weekday: string; value: string; tooltip: string } {
-  const weekday = getClassicalHijriWeekday(parts.weekdayIndex, language);
-  const tooltip = getHijriTooltip(parts.weekdayIndex, language);
+): { weekday: string; value: string } {
+  const weekday = getModernWeekday(parts.weekdayIndex, language);
   const hijri = getHijriNumericParts(date);
 
   if (!hijri) {
@@ -684,9 +605,9 @@ function formatHijri(
         month: 'long',
         year: 'numeric',
       }).format(date);
-      return { weekday, value: fallback, tooltip };
+      return { weekday, value: fallback };
     } catch {
-      return { weekday, value: '', tooltip };
+      return { weekday, value: '' };
     }
   }
 
@@ -702,15 +623,14 @@ function formatHijri(
     value = `${hijri.day} de ${monthName} de ${hijri.year} ${era}`;
   }
 
-  return { weekday, value, tooltip };
+  return { weekday, value };
 }
 
 function formatAmazigh(
   parts: AlgiersDateParts,
   language: LanguageCode
-): { weekday: string; value: string; tooltip: string } {
-  const weekday = getAmazighWeekday(parts.weekdayIndex, language);
-  const tooltip = getAmazighTooltip(parts.weekdayIndex, language);
+): { weekday: string; value: string } {
+  const weekday = getModernWeekday(parts.weekdayIndex, language);
   const amz = computeAmazighDate(parts);
   const monthName =
     AMAZIGH_MONTH_NAMES[language][amz.monthIndex] ||
@@ -721,7 +641,7 @@ function formatAmazigh(
       ? `${amz.year}年${monthName}${amz.day}日`
       : `${amz.day} ${monthName} ${amz.year}`;
 
-  return { weekday, value, tooltip };
+  return { weekday, value };
 }
 
 export function getTripleCalendarSnapshot(
@@ -742,13 +662,11 @@ export function getTripleCalendarSnapshot(
       label: labels.hijri,
       weekday: hijri.weekday,
       value: hijri.value,
-      tooltip: hijri.tooltip,
     },
     amazigh: {
       label: labels.amazigh,
       weekday: amazigh.weekday,
       value: amazigh.value,
-      tooltip: amazigh.tooltip,
     },
     dateKey: `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(
       parts.day
