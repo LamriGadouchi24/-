@@ -3,6 +3,7 @@ import { ARTICLES_PART_2 } from './articlesPart2';
 import { ARTICLES_PART_3A } from './articlesPart3a';
 import { ARTICLES_PART_3B } from './articlesPart3b';
 import { ARTICLES_PART_3C } from './articlesPart3c';
+import { ARCHIVE_2027_ARTICLES } from './articlesArchive2027';
 import { ARTICLES_TR_OVERLAY } from './articlesTrOverlay';
 import { Article, LanguageCode, LocalizedArticleTranslation } from '../types/news';
 
@@ -12,6 +13,7 @@ export const STATIC_ARTICLES: Article[] = [
   ...ARTICLES_PART_3A,
   ...ARTICLES_PART_3B,
   ...ARTICLES_PART_3C,
+  ...ARCHIVE_2027_ARTICLES,
 ];
 
 export const ARTICLES: Article[] = STATIC_ARTICLES;

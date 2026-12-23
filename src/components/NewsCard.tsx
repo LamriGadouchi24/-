@@ -3,6 +3,7 @@ import { UI_TRANSLATIONS } from '../config/i18n';
 import { getLocalizedArticle } from '../data/articles';
 import { Article, LanguageCode } from '../types/news';
 import { ArticleMedia } from './ArticleMedia';
+import { VerificationBadge } from './JournalismVerificationPanel';
 
 interface NewsCardProps {
   article: Article;
@@ -47,7 +48,10 @@ export function NewsCard({
           </h3>
         </button>
         <div className="flex items-center justify-between mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-          <span>{loc.countryName}</span>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="truncate">{loc.countryName}</span>
+            <VerificationBadge article={article} language={language} />
+          </div>
           <button
             type="button"
             onClick={() => onToggleSave(article.id)}
@@ -84,9 +88,12 @@ export function NewsCard({
 
         <div className="p-4 sm:p-5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
-            <span className="text-blue-800 dark:text-sky-400 uppercase tracking-tight">
-              {sectionLabel} — {formatLabel}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-blue-800 dark:text-sky-400 uppercase tracking-tight">
+                {sectionLabel} — {formatLabel}
+              </span>
+              <VerificationBadge article={article} language={language} />
+            </div>
             <span className="text-slate-500 dark:text-slate-400 font-medium">
               {loc.countryName}
             </span>

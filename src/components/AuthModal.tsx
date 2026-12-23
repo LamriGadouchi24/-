@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BookOpen, Feather, Loader2, X } from 'lucide-react';
 import { EXTENDED_UI } from '../config/extendedUi';
 import { UI_TRANSLATIONS } from '../config/i18n';
@@ -6,6 +6,7 @@ import { LanguageCode, UserAccount, UserRole } from '../types/news';
 
 interface AuthModalProps {
   open: boolean;
+  initialMode?: 'login' | 'register';
   onClose: () => void;
   language: LanguageCode;
   onAuthenticated: (user: UserAccount, token: string) => void;
@@ -46,13 +47,14 @@ const AFFILIATION_PLACEHOLDER_READER: Record<LanguageCode, string> = {
 
 export function AuthModal({
   open,
+  initialMode = 'login',
   onClose,
   language,
   onAuthenticated,
 }: AuthModalProps) {
   const t = UI_TRANSLATIONS[language];
   const ext = EXTENDED_UI[language];
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [role, setRole] = useState<Extract<UserRole, 'reader' | 'contributor'>>('reader');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -60,6 +62,13 @@ export function AuthModal({
   const [affiliation, setAffiliation] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setMode(initialMode);
+      setError('');
+    }
+  }, [open, initialMode]);
 
   if (!open) return null;
 

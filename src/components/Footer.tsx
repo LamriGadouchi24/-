@@ -153,6 +153,20 @@ export function Footer({
               >
                 {t.funGamesNav}
               </button>
+              <button
+                type="button"
+                onClick={() => onNavigate({ type: 'live_app' })}
+                className="text-start text-sky-400 hover:underline cursor-pointer"
+              >
+                {language === 'ar' ? 'تطبيق «مدار لايف»' : 'Madar Live App'}
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate({ type: 'cinema' })}
+                className="text-start text-amber-400 hover:underline cursor-pointer"
+              >
+                {language === 'ar' ? 'منصة «مدار سينما»' : 'Madar Cinema'}
+              </button>
               {isEditorOrAdmin && (
                 <button
                   type="button"

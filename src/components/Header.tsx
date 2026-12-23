@@ -3,6 +3,7 @@ import {
   Bookmark,
   Compass,
   FilePlus2,
+  Film,
   Gamepad2,
   LayoutDashboard,
   LogIn,
@@ -13,10 +14,12 @@ import {
   Printer,
   Radio,
   Search,
+  Smartphone,
   Sparkles,
   Sun,
   Tv,
   UserCheck,
+  UserPlus,
   X,
 } from 'lucide-react';
 import {
@@ -25,6 +28,7 @@ import {
   NETWORK_CHANNELS,
 } from '../config/site';
 import { EXTENDED_UI } from '../config/extendedUi';
+import { FEATURES_2027_COPY } from '../config/features2027';
 import { LANGUAGE_OPTIONS, UI_TRANSLATIONS } from '../config/i18n';
 import {
   LanguageCode,
@@ -52,7 +56,7 @@ interface HeaderProps {
   onOpenReadingList: () => void;
   onOpenLive: () => void;
   user: UserAccount | null;
-  onOpenAuth: () => void;
+  onOpenAuth: (mode?: 'login' | 'register') => void;
   onLogout: () => void;
 }
 
@@ -77,6 +81,7 @@ export function Header({
 }: HeaderProps) {
   const t = UI_TRANSLATIONS[language];
   const ext = EXTENDED_UI[language];
+  const fCopy = FEATURES_2027_COPY[language] || FEATURES_2027_COPY.ar;
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -213,13 +218,26 @@ export function Header({
             </button>
 
             {/* Quick Font Size & Offline Print Tools */}
-            <div className="hidden xl:inline-flex items-center border border-slate-700 divide-x divide-slate-700">
+            <div className="hidden sm:inline-flex items-center border border-slate-700 divide-x divide-slate-700">
               {(['sm', 'md', 'lg'] as const).map((sz) => (
                 <button
                   key={sz}
                   type="button"
                   onClick={() => onChangeFontScale(sz)}
-                  title={t.fontSizeLabel}
+                  title={
+                    sz === 'sm'
+                      ? fCopy.fontDecreaseLabel
+                      : sz === 'lg'
+                        ? fCopy.fontIncreaseLabel
+                        : fCopy.fontResetLabel
+                  }
+                  aria-label={
+                    sz === 'sm'
+                      ? fCopy.fontDecreaseLabel
+                      : sz === 'lg'
+                        ? fCopy.fontIncreaseLabel
+                        : fCopy.fontResetLabel
+                  }
                   className={`px-1.5 py-1 text-[11px] cursor-pointer ${
                     fontScale === sz
                       ? 'bg-sky-600 text-white font-bold'
@@ -291,14 +309,24 @@ export function Header({
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={onOpenAuth}
-                className="inline-flex items-center gap-1 px-2 py-1 border border-slate-700 hover:border-sky-400 text-slate-200 hover:text-sky-300 transition-colors cursor-pointer"
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{t.signIn}</span>
-              </button>
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('login')}
+                  className="inline-flex items-center gap-1 px-2 py-1 border border-slate-700 hover:border-sky-400 text-slate-200 hover:text-sky-300 transition-colors cursor-pointer"
+                >
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{t.signIn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAuth('register')}
+                  className="inline-flex items-center gap-1 px-2 py-1 bg-sky-600 hover:bg-sky-500 text-white font-semibold transition-colors cursor-pointer"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span className="hidden md:inline">{fCopy.createAccountShort}</span>
+                </button>
+              </div>
             )}
 
             {/* Reading List */}
@@ -480,6 +508,30 @@ export function Header({
               <Gamepad2 className="w-3 h-3" />
               <span>{t.funGamesNav}</span>
             </button>
+            <button
+              type="button"
+              onClick={() => navigateAndClose({ type: 'live_app' })}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 font-semibold transition-colors cursor-pointer ${
+                route.type === 'live_app'
+                  ? 'bg-sky-700 text-white'
+                  : 'text-sky-700 dark:text-sky-400 hover:underline'
+              }`}
+            >
+              <Smartphone className="w-3 h-3" />
+              <span>{language === 'ar' ? 'مدار لايف' : 'Madar Live'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateAndClose({ type: 'cinema' })}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 font-semibold transition-colors cursor-pointer ${
+                route.type === 'cinema'
+                  ? 'bg-amber-600 text-white'
+                  : 'text-amber-700 dark:text-amber-400 hover:underline'
+              }`}
+            >
+              <Film className="w-3 h-3" />
+              <span>{language === 'ar' ? 'مدار سينما' : 'Madar Cinema'}</span>
+            </button>
           </div>
         </div>
       </div>
@@ -577,6 +629,20 @@ export function Header({
               className="px-3 py-2 text-xs font-semibold bg-emerald-700 text-white text-start"
             >
               {t.funGamesNav}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateAndClose({ type: 'live_app' })}
+              className="px-3 py-2 text-xs font-semibold bg-sky-700 text-white text-start"
+            >
+              {language === 'ar' ? 'تطبيق مدار لايف' : 'Madar Live'}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateAndClose({ type: 'cinema' })}
+              className="px-3 py-2 text-xs font-semibold bg-amber-600 text-white text-start"
+            >
+              {language === 'ar' ? 'مدار سينما' : 'Madar Cinema'}
             </button>
             <button
               type="button"

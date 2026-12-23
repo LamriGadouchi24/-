@@ -59,7 +59,9 @@ export type RoutePage =
   | { type: 'contact' }
   | { type: 'advertising' }
   | { type: 'publish' }
-  | { type: 'studio' };
+  | { type: 'studio' }
+  | { type: 'live_app' }
+  | { type: 'cinema' };
 
 export type ParagraphSegment =
   | { type: 'text'; text: string }
@@ -137,6 +139,8 @@ export interface Article {
   isNowUpdate?: boolean;
   isLead?: boolean;
   isFeatured?: boolean;
+  editorialTag?: 'human_draft' | 'semi_factual' | 'ai_illustrated';
+  visualOrigin?: 'photo' | 'ai_illustration';
   relatedIds: string[];
   /** Default Arabic content */
   ar: LocalizedArticleTranslation;

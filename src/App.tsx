@@ -30,6 +30,8 @@ import { Header } from './components/Header';
 import { HomePage } from './components/HomePage';
 import { InteractiveNewsMap } from './components/InteractiveNewsMap';
 import { LiveBroadcastModal } from './components/LiveBroadcastModal';
+import { MadarCinemaPage } from './components/MadarCinemaPage';
+import { MadarLivePage } from './components/MadarLivePage';
 import { NowLiveBar } from './components/NowLiveBar';
 import { PublishArticlePage } from './components/PublishArticlePage';
 import { ReadingListDrawer } from './components/ReadingListDrawer';
@@ -95,6 +97,8 @@ function parseHashToRoute(hash: string): RoutePage {
   if (kind === 'contact') return { type: 'contact' };
   if (kind === 'advertising') return { type: 'advertising' };
   if (kind === 'publish') return { type: 'publish' };
+  if (kind === 'live_app') return { type: 'live_app' };
+  if (kind === 'cinema') return { type: 'cinema' };
   return { type: 'home' };
 }
 
@@ -134,7 +138,11 @@ export function App() {
     return safeStorage.getItem('madar_theme') === 'dark' ? 'dark' : 'light';
   });
 
-  const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>('md');
+  const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>(() => {
+    const saved = safeStorage.getItem('madar_font_scale');
+    if (saved === 'sm' || saved === 'md' || saved === 'lg') return saved;
+    return 'md';
+  });
   const [lineSpacing, setLineSpacing] = useState<LineSpacingMode>(() => {
     const saved = safeStorage.getItem('madar_line_spacing');
     if (saved === 'compact' || saved === 'normal' || saved === 'relaxed') return saved;
@@ -187,6 +195,7 @@ export function App() {
   const [liveModalOpen, setLiveModalOpen] = useState(false);
   const [aiChatOpen, setAiChatOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
   const [celebrationOpen, setCelebrationOpen] = useState(() => {
     try {
       return isWithinSeasonalWindow() && !isSeasonalDismissedForSession();
@@ -220,6 +229,18 @@ export function App() {
       setToastMsg(null);
     }, 2600);
   }, []);
+
+  const openAuth = useCallback((mode: 'login' | 'register' = 'login') => {
+    setAuthModalMode(mode);
+    setAuthModalOpen(true);
+  }, []);
+
+  // Real site-wide font-size scaling across homepage cards, UI, and article reader views
+  useEffect(() => {
+    safeStorage.setItem('madar_font_scale', fontScale);
+    const rootPx = fontScale === 'sm' ? '14.5px' : fontScale === 'lg' ? '18.25px' : '16px';
+    document.documentElement.style.fontSize = rootPx;
+  }, [fontScale]);
 
   const refreshArticles = useCallback(() => {
     safeJsonFetch<{
@@ -382,7 +403,7 @@ export function App() {
         if (user && (user.role === 'editor' || user.role === 'admin')) {
           navigate({ type: 'studio' });
         } else {
-          setAuthModalOpen(true);
+          openAuth('login');
         }
       }
     };
@@ -524,7 +545,7 @@ export function App() {
             onOpenReadingList={() => setReadingListOpen(true)}
             onOpenLive={() => setLiveModalOpen(true)}
             user={user}
-            onOpenAuth={() => setAuthModalOpen(true)}
+            onOpenAuth={openAuth}
             onLogout={handleLogout}
           />
 
@@ -623,6 +644,18 @@ export function App() {
             language={language}
             onBackHome={() => navigate({ type: 'home' })}
           />
+        ) : route.type === 'live_app' ? (
+          <MadarLivePage
+            language={language}
+            onBackHome={() => navigate({ type: 'home' })}
+            onOpenCinema={() => navigate({ type: 'cinema' })}
+          />
+        ) : route.type === 'cinema' ? (
+          <MadarCinemaPage
+            language={language}
+            onBackHome={() => navigate({ type: 'home' })}
+            onOpenLiveApp={() => navigate({ type: 'live_app' })}
+          />
         ) : route.type === 'about' ? (
           <AboutPage
             language={language}
@@ -703,6 +736,7 @@ export function App() {
 
       <AuthModal
         open={authModalOpen}
+        initialMode={authModalMode}
         onClose={() => setAuthModalOpen(false)}
         language={language}
         onAuthenticated={handleAuthenticated}

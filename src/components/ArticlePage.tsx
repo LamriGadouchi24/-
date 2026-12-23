@@ -36,6 +36,7 @@ import {
 import { safeGetHref, safeJsonFetch } from '../utils/safeBrowser';
 import { ArticleMedia } from './ArticleMedia';
 import { AudiovisualPlayer } from './AudiovisualPlayer';
+import { NewsroomBrief2027Panel } from './JournalismVerificationPanel';
 import { NewsCard } from './NewsCard';
 
 interface ArticlePageProps {
@@ -507,6 +508,18 @@ export function ArticlePage({
             </div>
           </div>
         </header>
+
+        {/* 2027 Journalism Brief, Verification Badge, Audio Trigger & Fact-Check Timeline */}
+        <NewsroomBrief2027Panel
+          article={article}
+          language={language}
+          keyTakeaways={loc.editorialAnatomy?.keyTakeaways || []}
+          factSource={loc.factCheck?.sourceName || loc.sourceLabel || t.siteName}
+          isSaved={isSaved}
+          onToggleSave={() => onToggleSave(article.id)}
+          onListenAudio={toggleSpeech}
+          minutesReadLabel={t.minutesRead}
+        />
 
         {/* Interactive Reader Comfort & Tools Bar */}
         <div className="bg-slate-50 dark:bg-slate-900 sepia-card border border-slate-200 dark:border-slate-800 p-3 space-y-2.5 text-xs print:hidden">

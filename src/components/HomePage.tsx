@@ -1,5 +1,17 @@
 import { useState } from 'react';
-import { ArrowRight, Compass, Gamepad2, Globe2, Sparkles, Tv } from 'lucide-react';
+import {
+  ArrowRight,
+  Compass,
+  Film,
+  Gamepad2,
+  Globe2,
+  Megaphone,
+  Newspaper,
+  PlaySquare,
+  Smartphone,
+  Sparkles,
+  Tv,
+} from 'lucide-react';
 import { JOURNALISTIC_FORMATS } from '../config/site';
 import { EXTENDED_UI } from '../config/extendedUi';
 import { UI_TRANSLATIONS } from '../config/i18n';
@@ -14,6 +26,7 @@ import {
   SiteOverrides,
 } from '../types/news';
 import { EconomicIndicatorsPanel } from './EconomicIndicatorsPanel';
+import { ExclusiveNewsDesk } from './ExclusiveNewsDesk';
 import { InteractiveNewsMap } from './InteractiveNewsMap';
 import { JournalismStudioSection } from './JournalismStudioSection';
 import { NewsCard } from './NewsCard';
@@ -46,6 +59,7 @@ export function HomePage({
   const [sectionFormatFilter, setSectionFormatFilter] = useState<
     JournalisticFormat | 'all'
   >('all');
+  const [archiveVisibleCount, setArchiveVisibleCount] = useState(9);
 
   const query = searchQuery.trim().toLowerCase();
 
@@ -228,6 +242,9 @@ export function HomePage({
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10">
+      {/* 0. Exclusive News Desk for Media Channels (Demo / Licensing Request Mode) */}
+      <ExclusiveNewsDesk language={language} />
+
       {/* 1. Hero Editorial Grid: Lead Story + 4 Top Dispatches + Side Column */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-6">
@@ -347,7 +364,135 @@ export function HomePage({
               {t.funGamesNav} →
             </button>
           </div>
+
+          {/* Sidebar Advertising Slot 1 */}
+          <div className="bg-white dark:bg-slate-900 border border-dashed border-sky-400/70 dark:border-sky-700 p-4 space-y-2 text-center">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950 text-sky-700 dark:text-sky-300 text-[10px] font-bold">
+              <Megaphone className="w-3 h-3" />
+              <span>
+                {language === 'ar' ? 'مساحة إعلانية معتمدة · 01' : 'Sponsored Ad Slot · 01'}
+              </span>
+            </span>
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+              {language === 'ar'
+                ? 'أعلن عبر شبكة «مدار برس» متعددة اللغات'
+                : 'Advertise across Madar Press 8-language edition'}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {language === 'ar'
+                ? 'مساحة جانبية تجريبية لحجز الحملات الإعلامية والرعايات.'
+                : 'Demo sidebar placement for institutional campaigns & sponsorships.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate({ type: 'advertising' })}
+              className="w-full py-1.5 border border-sky-600 text-sky-700 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/50 text-[11px] font-bold cursor-pointer"
+            >
+              {t.advertising} →
+            </button>
+          </div>
+
+          {/* Sidebar Advertising Slot 2 */}
+          <div className="bg-slate-100 dark:bg-slate-900/70 border border-dashed border-amber-400/80 dark:border-amber-700 p-4 space-y-2 text-center">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+              <Megaphone className="w-3 h-3" />
+              <span>
+                {language === 'ar' ? 'مساحة إعلانية · 02' : 'Ad Slot · 02'}
+              </span>
+            </span>
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+              {language === 'ar'
+                ? 'رعاية نشرات «الخبر حسب الطلب» و«مدار سينما»'
+                : 'Sponsor News on Demand & Madar Cinema'}
+            </p>
+            <button
+              type="button"
+              onClick={() => onNavigate({ type: 'advertising' })}
+              className="text-[11px] font-bold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+            >
+              {language === 'ar' ? 'احجز مساحتك الإعلانية ←' : 'Reserve Ad Space →'}
+            </button>
+          </div>
         </aside>
+      </section>
+
+      {/* 1B. On-Demand Promotional Strip (News on Demand & Video on Demand) + Companion Ecosystem */}
+      <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => onNavigate({ type: 'for_you' })}
+          className="text-start rounded-xl bg-slate-900 text-white border border-slate-700 hover:border-sky-500 p-5 space-y-2 transition-colors cursor-pointer"
+        >
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-400">
+            <Newspaper className="w-4 h-4" />
+            <span>{language === 'ar' ? 'الخبر حسب الطلب' : 'News on Demand'}</span>
+          </div>
+          <h3 className="text-sm font-bold leading-snug">
+            {language === 'ar'
+              ? 'موجزك الإخباري المخصّص حسب الولاية والقسم'
+              : 'Custom news feed tailored to your sections & wilayas'}
+          </h3>
+          <p className="text-[11px] text-slate-300">
+            {language === 'ar' ? 'استكشف ←' : 'Explore →'}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate({ type: 'channel', channelId: 'documentary' })}
+          className="text-start rounded-xl bg-indigo-950 text-white border border-indigo-800 hover:border-sky-400 p-5 space-y-2 transition-colors cursor-pointer"
+        >
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-300">
+            <PlaySquare className="w-4 h-4" />
+            <span>{language === 'ar' ? 'الفيديو حسب الطلب' : 'Video on Demand'}</span>
+          </div>
+          <h3 className="text-sm font-bold leading-snug">
+            {language === 'ar'
+              ? 'تقارير مصوّرة ووثائقيات متاحة للمشاهدة الفورية'
+              : 'Video reports & documentaries ready on demand'}
+          </h3>
+          <p className="text-[11px] text-indigo-200">
+            {language === 'ar' ? 'شاهد الآن ←' : 'Watch Now →'}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate({ type: 'live_app' })}
+          className="text-start rounded-xl bg-sky-950 text-white border border-sky-800 hover:border-sky-400 p-5 space-y-2 transition-colors cursor-pointer"
+        >
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-sky-300">
+            <Smartphone className="w-4 h-4" />
+            <span>{language === 'ar' ? 'تطبيق «مدار لايف»' : 'Madar Live App'}</span>
+          </div>
+          <h3 className="text-sm font-bold leading-snug">
+            {language === 'ar'
+              ? 'معاينة بيتا للتنبيهات العاجلة والقراءة دون انقطاع'
+              : 'Beta preview: instant alerts & offline briefings'}
+          </h3>
+          <p className="text-[11px] text-sky-200">
+            {language === 'ar' ? 'عرض التطبيق ←' : 'Open Preview →'}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate({ type: 'cinema' })}
+          className="text-start rounded-xl bg-amber-950 text-white border border-amber-800 hover:border-amber-400 p-5 space-y-2 transition-colors cursor-pointer"
+        >
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-300">
+            <Film className="w-4 h-4" />
+            <span>{language === 'ar' ? 'منصة «مدار سينما»' : 'Madar Cinema'}</span>
+          </div>
+          <h3 className="text-sm font-bold leading-snug">
+            {language === 'ar'
+              ? 'إنتاجات أصلية ووثائقيات شمال إفريقيا (كتالوج تجريبي)'
+              : 'Originals & North Africa cinema showcase (Beta)'}
+          </h3>
+          <p className="text-[11px] text-amber-200">
+            {language === 'ar' ? 'تصفح الكتالوج ←' : 'Browse Catalog →'}
+          </p>
+        </button>
       </section>
 
       {/* 2. Economic Indicators Panel */}
@@ -406,6 +551,56 @@ export function HomePage({
         language={language}
         onSelectFormat={(format) => onNavigate({ type: 'format', format })}
       />
+
+      {/* 6. Full 2027 Editorial Archive Browser */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+          <div>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+              {language === 'ar'
+                ? 'أرشيف «مدار برس» التحريري الشامل (2026–2027)'
+                : 'Madar Press Expanded Editorial Archive (2026–2027)'}
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {language === 'ar'
+                ? `${articles.length} مادة وتقرير عبر 13 قسماً و6 قوالب صحفية مع تصنيف شفاف للمصدر.`
+                : `${articles.length} dispatches across 13 sections & 6 journalistic formats with transparent origin tags.`}
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-xs font-bold text-sky-800 dark:text-sky-300">
+            {articles.length} {t.articlesCountLabel}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {articles.slice(0, archiveVisibleCount).map((art) => (
+            <NewsCard
+              key={art.id}
+              article={art}
+              language={language}
+              isSaved={savedIds.includes(art.id)}
+              onToggleSave={onToggleSave}
+              onOpenArticle={(id) =>
+                onNavigate({ type: 'article', articleId: id })
+              }
+            />
+          ))}
+        </div>
+
+        {archiveVisibleCount < articles.length && (
+          <div className="flex justify-center pt-2">
+            <button
+              type="button"
+              onClick={() => setArchiveVisibleCount((c) => Math.min(c + 12, articles.length))}
+              className="px-6 py-2.5 rounded-lg bg-slate-900 dark:bg-sky-600 hover:opacity-90 text-white text-xs font-bold cursor-pointer"
+            >
+              {language === 'ar'
+                ? `عرض المزيد من الأرشيف (${articles.length - archiveVisibleCount} متبقٍ)`
+                : `Load More Archive Articles (${articles.length - archiveVisibleCount} remaining)`}
+            </button>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -28,6 +28,7 @@ import {
 } from '../data/gamesData';
 import { LanguageCode } from '../types/news';
 import { safeStorage } from '../utils/safeBrowser';
+import { KidsUnder6AndChannels } from './KidsUnder6AndChannels';
 
 interface GamesHubPageProps {
   language: LanguageCode;
@@ -1663,6 +1664,8 @@ export function GamesHubPage({ language, onBackHome }: GamesHubPageProps) {
               )}
             </div>
           </div>
+
+          <KidsUnder6AndChannels language={language} />
         </section>
       )}
     </div>
