@@ -1,7 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
 
-type ProviderId = 'gemini' | 'openai' | 'deepseek';
-
 interface VercelRequestLike {
   method?: string;
   body?: unknown;
@@ -31,13 +29,13 @@ interface ChatHistoryItem {
   text: string;
 }
 
-const VALID_GEMINI_MODELS = new Set([
+const VALID_GEMINI_MODELS = [
   'gemini-3.5-flash-lite',
   'gemini-helium',
   'gemini-4-hydrogen',
-]);
-const VALID_OPENAI_MODELS = new Set(['gpt-4o-mini', 'gpt-4o']);
-const VALID_DEEPSEEK_MODELS = new Set(['deepseek-chat', 'deepseek-reasoner']);
+] as const;
+
+type GeminiTextModel = (typeof VALID_GEMINI_MODELS)[number];
 
 function isConfigured(val: string | undefined, placeholders: string[] = []): boolean {
   if (!val || !val.trim()) return false;
@@ -48,10 +46,7 @@ function isConfigured(val: string | undefined, placeholders: string[] = []): boo
 
 function sanitizeErrorText(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err || 'Unknown error');
-  return raw
-    .replace(/AIza[0-9A-Za-z_\-]{10,}/g, '[redacted]')
-    .replace(/sk-[0-9A-Za-z_\-]{12,}/g, '[redacted]')
-    .slice(0, 260);
+  return raw.replace(/AIza[0-9A-Za-z_\-]{10,}/g, '[redacted]').slice(0, 260);
 }
 
 function langName(code?: string): string {
@@ -94,6 +89,8 @@ function matchRelevantContext(
     [/\b(about|constantine|gadouchi|professor|tribute)\b|عن مدار|قسنطينة|قدوشي|الأساتذة|من نحن|à propos|hakkında|关于/i, 'about'],
     [/\b(contact|email|redaction)\b|اتصل|تواصل|راسل|bureaux|contacto|iletişim|联系/i, 'contact'],
     [/\b(advertis|sponsor|media kit)\b|إعلان|شراكة|دعاية|publicité|anuncios|reklam|广告/i, 'advertising'],
+    [/\b(live app|madar live)\b|مدار لايف/i, 'live_app'],
+    [/\b(cinema|movie|film|series)\b|مدار سينما|وثائقي/i, 'cinema'],
     [/\b(econom|brent|oil|dinars|dzd|gdp|startup)\b|اقتصاد|النفط|برنت|دينار|نمو|الشركات الناشئة|économie|ekonomi|经济/i, 'economy'],
     [/\b(amazigh|tifinagh|yennayer|yaz)\b|أمازيغ|تيفيناغ|يناير|ⵣ|ⵜⴰⵎⴰⵣⵉⵖⵜ|ⵜⵉⴼⵉⵏⴰⵖ|tamaziɣt/i, 'amazigh_identity'],
     [/\b(culture|zellige|caftan|casbah|malouf|heritage)\b|ثقافة|تراث|زليج|قفطان|القصبة|المالوف|patrimoine|cultura|kültür|文化/i, 'culture'],
@@ -148,63 +145,13 @@ function buildSystemInstruction(targetLang: string, matchedArticles: ChatCatalog
           .join('\n')}`
       : '';
 
-  return `You are the fast, warm, intelligent conversational AI companion of "Madar Press" (مدار برس — Algeria's 8-language digital news network founded December 17, 2026 at the University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism, Group 3 - Subgroup 1, prepared and supervised by student Lamri Gadouchi).
+  return `You are the fast, warm, intelligent conversational AI companion of "Madar Press" (مدار برس — Algeria's 8-language digital news network founded December 17, 2026 at the University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism, Group 3 - Subgroup 1, prepared by student Lamri Gadouchi / العمري قدوشي).
 
 How to converse:
 - Respond naturally, warmly, and concisely like an articulate, knowledgeable human interlocutor.
-- Handle everyday greetings, general knowledge, writing help, Algerian heritage (Zellige, Caftan, Tassili, Casbah), economic indicators, diplomatic dossiers, and APS-coordinated exclusive news licensing questions.
+- Handle everyday greetings, general knowledge, writing help, Algerian heritage (Zellige, Caftan, Tassili, Casbah), economic indicators, diplomatic dossiers, Madar Live, Madar Cinema, and Games Hub questions.
 - Reply in the language of the user's message if unmistakable; otherwise reply in ${targetLang}.
 - Keep responses crisp and well-structured without forced links on simple greetings.${contextSnippet}`;
-}
-
-async function callOpenAiCompatible(
-  endpoint: string,
-  apiKey: string,
-  model: string,
-  systemInstruction: string,
-  prompt: string,
-  history: ChatHistoryItem[]
-): Promise<{ ok: true; text: string } | { ok: false; status: number; diagnostics: string }> {
-  const messages = [
-    { role: 'system', content: systemInstruction },
-    ...history.slice(-8).map((h) => ({
-      role: h.role === 'user' ? 'user' : 'assistant',
-      content: h.text.trim(),
-    })),
-    { role: 'user', content: prompt },
-  ];
-
-  const resp = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({ model, messages }),
-    signal: AbortSignal.timeout(22000),
-  });
-
-  if (!resp.ok) {
-    const errText = await resp.text().catch(() => '');
-    return {
-      ok: false,
-      status: resp.status,
-      diagnostics: sanitizeErrorText(`Upstream HTTP ${resp.status}: ${errText}`),
-    };
-  }
-
-  const data = (await resp.json()) as {
-    choices?: { message?: { content?: string } }[];
-  };
-  const text = data.choices?.[0]?.message?.content?.trim();
-  if (!text) {
-    return {
-      ok: false,
-      status: 502,
-      diagnostics: 'Upstream provider returned an empty completion.',
-    };
-  }
-  return { ok: true, text };
 }
 
 export default async function handler(req: VercelRequestLike, res: VercelResponseLike) {
@@ -227,23 +174,28 @@ export default async function handler(req: VercelRequestLike, res: VercelRespons
     return;
   }
 
-  const body = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}) as {
-    prompt?: unknown;
-    message?: unknown;
-    lang?: unknown;
-    language?: unknown;
-    provider?: unknown;
-    model?: unknown;
-    history?: unknown;
-    articlesCatalog?: unknown;
-    catalog?: unknown;
-  };
+  let parsedBody: Record<string, unknown> = {};
+  try {
+    parsedBody =
+      typeof req.body === 'string'
+        ? (JSON.parse(req.body || '{}') as Record<string, unknown>)
+        : req.body && typeof req.body === 'object'
+          ? (req.body as Record<string, unknown>)
+          : {};
+  } catch {
+    res.status(400).json({
+      ok: false,
+      error: 'Invalid JSON request body.',
+      status: 400,
+    });
+    return;
+  }
 
   const rawPrompt =
-    typeof body.prompt === 'string'
-      ? body.prompt
-      : typeof body.message === 'string'
-        ? body.message
+    typeof parsedBody.prompt === 'string'
+      ? parsedBody.prompt
+      : typeof parsedBody.message === 'string'
+        ? parsedBody.message
         : '';
   const prompt = rawPrompt.trim();
   if (!prompt) {
@@ -251,29 +203,27 @@ export default async function handler(req: VercelRequestLike, res: VercelRespons
       ok: false,
       error: 'Prompt is required.',
       status: 400,
-      provider: 'validation',
+      provider: 'gemini',
       diagnostics: 'Empty prompt submitted.',
     });
     return;
   }
 
-  const rawProvider = typeof body.provider === 'string' ? body.provider.trim().toLowerCase() : 'gemini';
-  const provider: ProviderId =
-    rawProvider === 'openai' || rawProvider === 'chatgpt'
-      ? 'openai'
-      : rawProvider === 'deepseek'
-        ? 'deepseek'
-        : 'gemini';
-
   const langCode =
-    typeof body.lang === 'string'
-      ? body.lang
-      : typeof body.language === 'string'
-        ? body.language
+    typeof parsedBody.lang === 'string'
+      ? parsedBody.lang
+      : typeof parsedBody.language === 'string'
+        ? parsedBody.language
         : 'ar';
 
-  const history: ChatHistoryItem[] = Array.isArray(body.history)
-    ? body.history
+  const requestedModel =
+    typeof parsedBody.model === 'string' &&
+    (VALID_GEMINI_MODELS as readonly string[]).includes(parsedBody.model)
+      ? (parsedBody.model as GeminiTextModel)
+      : 'gemini-3.5-flash-lite';
+
+  const history: ChatHistoryItem[] = Array.isArray(parsedBody.history)
+    ? parsedBody.history
         .filter(
           (h): h is ChatHistoryItem =>
             Boolean(h) &&
@@ -282,159 +232,18 @@ export default async function handler(req: VercelRequestLike, res: VercelRespons
             typeof (h as ChatHistoryItem).text === 'string' &&
             (h as ChatHistoryItem).text.trim().length > 0
         )
-        .slice(-8)
+        .slice(-16)
     : [];
 
-  const catalogRaw = Array.isArray(body.catalog)
-    ? body.catalog
-    : Array.isArray(body.articlesCatalog)
-      ? body.articlesCatalog
+  const catalogRaw = Array.isArray(parsedBody.catalog)
+    ? parsedBody.catalog
+    : Array.isArray(parsedBody.articlesCatalog)
+      ? parsedBody.articlesCatalog
       : [];
   const catalog = catalogRaw as ChatCatalogEntry[];
 
   const { matchedIds, topArticles, suggestedRoute } = matchRelevantContext(prompt, catalog);
   const systemInstruction = buildSystemInstruction(langName(langCode), topArticles);
-
-  // Route strictly to the selected provider — never hide missing keys
-  if (provider === 'openai') {
-    const model =
-      typeof body.model === 'string' && VALID_OPENAI_MODELS.has(body.model)
-        ? body.model
-        : 'gpt-4o-mini';
-
-    if (!isConfigured(process.env.OPENAI_API_KEY, ['MY_OPENAI_API_KEY'])) {
-      res.status(503).json({
-        ok: false,
-        error: 'OPENAI_API_KEY is not configured in Vercel environment variables.',
-        status: 503,
-        provider: 'openai',
-        providerLabel: 'ChatGPT / OpenAI',
-        model,
-        missingEnvVar: 'OPENAI_API_KEY',
-        diagnostics: 'Add OPENAI_API_KEY in Vercel Project Settings > Environment Variables and redeploy.',
-      });
-      return;
-    }
-
-    try {
-      const result = await callOpenAiCompatible(
-        'https://api.openai.com/v1/chat/completions',
-        process.env.OPENAI_API_KEY!,
-        model,
-        systemInstruction,
-        prompt,
-        history
-      );
-      if (!result.ok) {
-        res.status(result.status >= 400 ? result.status : 502).json({
-          ok: false,
-          error: `OpenAI API error (HTTP ${result.status})`,
-          status: result.status,
-          provider: 'openai',
-          providerLabel: 'ChatGPT / OpenAI',
-          model,
-          diagnostics: result.diagnostics,
-        });
-        return;
-      }
-
-      res.status(200).json({
-        ok: true,
-        reply: result.text,
-        provider: 'openai',
-        providerLabel: 'ChatGPT / OpenAI',
-        model,
-        matchedArticleIds: matchedIds,
-        suggestedRoute,
-      });
-      return;
-    } catch (err) {
-      res.status(502).json({
-        ok: false,
-        error: 'Failed to reach OpenAI API.',
-        status: 502,
-        provider: 'openai',
-        providerLabel: 'ChatGPT / OpenAI',
-        model,
-        diagnostics: sanitizeErrorText(err),
-      });
-      return;
-    }
-  }
-
-  if (provider === 'deepseek') {
-    const model =
-      typeof body.model === 'string' && VALID_DEEPSEEK_MODELS.has(body.model)
-        ? body.model
-        : 'deepseek-chat';
-
-    if (!isConfigured(process.env.DEEPSEEK_API_KEY, ['MY_DEEPSEEK_API_KEY'])) {
-      res.status(503).json({
-        ok: false,
-        error: 'DEEPSEEK_API_KEY is not configured in Vercel environment variables.',
-        status: 503,
-        provider: 'deepseek',
-        providerLabel: 'DeepSeek',
-        model,
-        missingEnvVar: 'DEEPSEEK_API_KEY',
-        diagnostics: 'Add DEEPSEEK_API_KEY in Vercel Project Settings > Environment Variables and redeploy.',
-      });
-      return;
-    }
-
-    try {
-      const result = await callOpenAiCompatible(
-        'https://api.deepseek.com/v1/chat/completions',
-        process.env.DEEPSEEK_API_KEY!,
-        model,
-        systemInstruction,
-        prompt,
-        history
-      );
-      if (!result.ok) {
-        res.status(result.status >= 400 ? result.status : 502).json({
-          ok: false,
-          error: `DeepSeek API error (HTTP ${result.status})`,
-          status: result.status,
-          provider: 'deepseek',
-          providerLabel: 'DeepSeek',
-          model,
-          diagnostics: result.diagnostics,
-        });
-        return;
-      }
-
-      res.status(200).json({
-        ok: true,
-        reply: result.text,
-        provider: 'deepseek',
-        providerLabel: 'DeepSeek',
-        model,
-        matchedArticleIds: matchedIds,
-        suggestedRoute,
-      });
-      return;
-    } catch (err) {
-      res.status(502).json({
-        ok: false,
-        error: 'Failed to reach DeepSeek API.',
-        status: 502,
-        provider: 'deepseek',
-        providerLabel: 'DeepSeek',
-        model,
-        diagnostics: sanitizeErrorText(err),
-      });
-      return;
-    }
-  }
-
-  // Default: Google Gemini
-  const model =
-    typeof body.model === 'string' && VALID_GEMINI_MODELS.has(body.model)
-      ? body.model
-      : 'gemini-3.5-flash-lite';
-  const thinkingLevel: 'minimal' | 'low' =
-    model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low';
 
   if (!isConfigured(process.env.GEMINI_API_KEY, ['MY_GEMINI_API_KEY'])) {
     res.status(503).json({
@@ -443,73 +252,76 @@ export default async function handler(req: VercelRequestLike, res: VercelRespons
       status: 503,
       provider: 'gemini',
       providerLabel: 'Google Gemini',
-      model,
+      model: requestedModel,
       missingEnvVar: 'GEMINI_API_KEY',
       diagnostics: 'Add GEMINI_API_KEY in Vercel Project Settings > Environment Variables and redeploy.',
     });
     return;
   }
 
-  try {
-    const ai = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-    });
+  const ai = new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
 
-    const input =
-      history.length === 0
-        ? prompt
-        : [
-            ...history.map((h) => ({
-              type: h.role === 'user' ? ('user_input' as const) : ('model_output' as const),
-              content: [{ type: 'text' as const, text: h.text.trim() }],
-            })),
-            {
-              type: 'user_input' as const,
-              content: [{ type: 'text' as const, text: prompt }],
-            },
-          ];
+  const input =
+    history.length === 0
+      ? prompt
+      : [
+          ...history.map((h) => ({
+            type: h.role === 'user' ? ('user_input' as const) : ('model_output' as const),
+            content: [{ type: 'text' as const, text: h.text.trim() }],
+          })),
+          {
+            type: 'user_input' as const,
+            content: [{ type: 'text' as const, text: prompt }],
+          },
+        ];
 
-    const interaction = await ai.interactions.create({
-      model,
-      system_instruction: systemInstruction,
-      input,
-      generation_config: { thinking_level: thinkingLevel },
-      store: false,
-    });
+  const orderedModels: GeminiTextModel[] = [
+    requestedModel,
+    ...VALID_GEMINI_MODELS.filter((m) => m !== requestedModel),
+  ];
 
-    const replyText = interaction.output_text?.trim();
-    if (!replyText) {
-      res.status(502).json({
-        ok: false,
-        error: 'Gemini returned an empty response.',
-        status: 502,
-        provider: 'gemini',
-        providerLabel: 'Google Gemini',
+  const attempts: string[] = [];
+  for (const model of orderedModels) {
+    const thinkingLevel: 'minimal' | 'low' =
+      model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low';
+    try {
+      const interaction = await ai.interactions.create({
         model,
-        diagnostics: 'output_text was empty.',
+        system_instruction: systemInstruction,
+        input,
+        generation_config: { thinking_level: thinkingLevel },
+        store: false,
       });
-      return;
-    }
 
-    res.status(200).json({
-      ok: true,
-      reply: replyText,
-      provider: 'gemini',
-      providerLabel: 'Google Gemini',
-      model,
-      matchedArticleIds: matchedIds,
-      suggestedRoute,
-    });
-  } catch (err) {
-    res.status(502).json({
-      ok: false,
-      error: 'Gemini API request failed.',
-      status: 502,
-      provider: 'gemini',
-      providerLabel: 'Google Gemini',
-      model,
-      diagnostics: sanitizeErrorText(err),
-    });
+      const replyText = interaction.output_text?.trim();
+      if (replyText) {
+        res.status(200).json({
+          ok: true,
+          reply: replyText,
+          provider: 'gemini',
+          providerLabel: 'Google Gemini',
+          model,
+          matchedArticleIds: matchedIds,
+          suggestedRoute,
+        });
+        return;
+      }
+      attempts.push(`${model}: empty output_text`);
+    } catch (err) {
+      attempts.push(`${model}: ${sanitizeErrorText(err)}`);
+    }
   }
+
+  res.status(502).json({
+    ok: false,
+    error: 'Gemini API request failed.',
+    status: 502,
+    provider: 'gemini',
+    providerLabel: 'Google Gemini',
+    model: requestedModel,
+    diagnostics: attempts.join(' | ').slice(0, 320),
+  });
 }

@@ -8,7 +8,7 @@ export const SITE_CONFIG = {
   foundedDateIso: '2026-12-17',
   logoAssetPath:
     '/assets/aistudio/Gemini_Generated_Image_g867dwg867dwg867_ed0b036c.jpeg',
-  creatorPortraitPath: '/assets/aistudio/IMG_2949_a1346773.JPG',
+  creatorPortraitPath: '/assets/aistudio/photo_d_identite_dd0a89d7.jpg',
   emblems: {
     flag: '/assets/aistudio/Flag_of_Algeria.svg_1368f203.webp',
     algeriaSeal: '/assets/aistudio/Emblem_of_Algeria.svg_1c641bc8.webp',

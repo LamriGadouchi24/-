@@ -29,6 +29,7 @@ import { EconomicIndicatorsPanel } from './EconomicIndicatorsPanel';
 import { ExclusiveNewsDesk } from './ExclusiveNewsDesk';
 import { InteractiveNewsMap } from './InteractiveNewsMap';
 import { JournalismStudioSection } from './JournalismStudioSection';
+import { NationalDevelopmentsSection } from './NationalDevelopmentsSection';
 import { NewsCard } from './NewsCard';
 
 interface HomePageProps {
@@ -415,6 +416,9 @@ export function HomePage({
           </div>
         </aside>
       </section>
+
+      {/* 1A. Key National Developments: Superior Council of Youth (2027–2032) & Bac 2027 */}
+      <NationalDevelopmentsSection language={language} />
 
       {/* 1B. On-Demand Promotional Strip (News on Demand & Video on Demand) + Companion Ecosystem */}
       <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

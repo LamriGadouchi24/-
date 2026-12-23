@@ -872,42 +872,26 @@ Return valid JSON matching the exact schema.`,
   };
   const hasGeminiKey = () =>
     isEnvConfigured(process.env.GEMINI_API_KEY, ['MY_GEMINI_API_KEY']);
-  const hasOpenAiKey = () =>
-    isEnvConfigured(process.env.OPENAI_API_KEY, ['MY_OPENAI_API_KEY']);
-  const hasDeepSeekKey = () =>
-    isEnvConfigured(process.env.DEEPSEEK_API_KEY, ['MY_DEEPSEEK_API_KEY']);
 
   app.get('/api/health', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store, max-age=0');
+    const configured = hasGeminiKey();
     res.json({
       ok: true,
       service: 'madar-press',
       timestamp: new Date().toISOString(),
-      providers: {
-        gemini: {
-          id: 'gemini',
-          label: 'Google Gemini',
-          envVar: 'GEMINI_API_KEY',
-          configured: hasGeminiKey(),
-          defaultModel: 'gemini-3.5-flash-lite',
-          models: ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-hydrogen'],
-        },
-        openai: {
-          id: 'openai',
-          label: 'ChatGPT / OpenAI',
-          envVar: 'OPENAI_API_KEY',
-          configured: hasOpenAiKey(),
-          defaultModel: 'gpt-4o-mini',
-          models: ['gpt-4o-mini', 'gpt-4o'],
-        },
-        deepseek: {
-          id: 'deepseek',
-          label: 'DeepSeek',
-          envVar: 'DEEPSEEK_API_KEY',
-          configured: hasDeepSeekKey(),
-          defaultModel: 'deepseek-chat',
-          models: ['deepseek-chat', 'deepseek-reasoner'],
-        },
+      provider: {
+        id: 'gemini',
+        label: 'Google Gemini',
+        envVar: 'GEMINI_API_KEY',
+        configured,
+        defaultModel: 'gemini-3.5-flash-lite',
+        models: ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-hydrogen'],
+      },
+      imageGeneration: {
+        model: 'gemini-3.1-flash-lite-image',
+        freeTierGuarded: true,
+        configured,
       },
     });
   });
@@ -917,24 +901,10 @@ Return valid JSON matching the exact schema.`,
       providers: [
         {
           id: 'gemini',
-          label: 'Google Gemini (Free Tier)',
+          label: 'Google Gemini',
           models: ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-hydrogen'],
           configured: hasGeminiKey(),
           tier: 'Free Tier',
-        },
-        {
-          id: 'openai',
-          label: 'OpenAI (ChatGPT)',
-          models: ['gpt-4o-mini', 'gpt-4o'],
-          configured: hasOpenAiKey(),
-          tier: 'Optional',
-        },
-        {
-          id: 'deepseek',
-          label: 'DeepSeek',
-          models: ['deepseek-chat', 'deepseek-reasoner'],
-          configured: hasDeepSeekKey(),
-          tier: 'Optional',
         },
       ],
     });
@@ -1022,7 +992,7 @@ Return valid JSON matching the exact schema.`,
             .join('\n')}`
         : '';
 
-    return `You are the fast, warm, intelligent conversational AI companion of "Madar Press" (مدار برس — Algeria's 8-language digital news network founded December 17, 2026 at the University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism, Group 3 - Subgroup 1, prepared and supervised by student Lamri Gadouchi).
+    return `You are the fast, warm, intelligent conversational AI companion of "Madar Press" (مدار برس — Algeria's 8-language digital news network founded December 17, 2026 at the University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism, Group 3 - Subgroup 1, prepared by student العمري قدوشي / Lamri Gadouchi). Always spell the student's name strictly as "العمري قدوشي" in Arabic and "Lamri Gadouchi" in Latin scripts.
 
 How to converse:
 - Respond naturally, spontaneously, and warmly like a knowledgeable, articulate human interlocutor.
@@ -1036,7 +1006,7 @@ How to converse:
     history?: { role: 'user' | 'assistant'; text: string }[]
   ) {
     const cleanHistory = Array.isArray(history)
-      ? history.filter((h) => h && typeof h.text === 'string' && h.text.trim()).slice(-8)
+      ? history.filter((h) => h && typeof h.text === 'string' && h.text.trim()).slice(-16)
       : [];
     if (cleanHistory.length === 0) {
       return message.trim();
@@ -1122,7 +1092,7 @@ How to converse:
 
   interface ProviderChatResult {
     reply: string;
-    provider: 'gemini' | 'openai' | 'deepseek';
+    provider: 'gemini';
     providerLabel: string;
     model: string;
     tier: string;
@@ -1142,162 +1112,85 @@ How to converse:
     { model: 'gemini-4-hydrogen' as const, thinking: 'low' as const },
   ];
 
-  async function callOpenAiCompatible(
-    endpoint: string,
-    apiKey: string,
-    model: string,
-    systemInstruction: string,
-    message: string,
-    history?: { role: 'user' | 'assistant'; text: string }[]
-  ): Promise<string> {
-    const cleanHistory = Array.isArray(history)
-      ? history.filter((h) => h && typeof h.text === 'string' && h.text.trim()).slice(-8)
-      : [];
-    const messages = [
-      { role: 'system', content: systemInstruction },
-      ...cleanHistory.map((h) => ({
-        role: h.role === 'user' ? 'user' : 'assistant',
-        content: h.text.trim(),
-      })),
-      { role: 'user', content: message.trim() },
-    ];
-
-    const resp = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({ model, messages }),
-      signal: AbortSignal.timeout(18000),
-    });
-    if (!resp.ok) {
-      const errBody = await resp.text().catch(() => '');
-      throw new Error(`HTTP ${resp.status}${errBody ? `: ${errBody.slice(0, 140)}` : ''}`);
-    }
-    const json = (await resp.json()) as {
-      choices?: { message?: { content?: string } }[];
-    };
-    const text = json.choices?.[0]?.message?.content?.trim();
-    if (!text) throw new Error('Empty completion returned.');
-    return text;
-  }
-
   function extractShortError(err: unknown): string {
     const raw = err instanceof Error ? err.message : String(err || 'Unknown error');
-    return raw.replace(/AIza[0-9A-Za-z_\-]{10,}/g, '[redacted]').slice(0, 160);
+    return raw.replace(/AIza[0-9A-Za-z_\-]{10,}/g, '[redacted]').slice(0, 200);
   }
 
-  async function runMultiProviderChat(
+  async function runGeminiChat(
     systemInstruction: string,
     message: string,
-    history?: { role: 'user' | 'assistant'; text: string }[]
+    history?: { role: 'user' | 'assistant'; text: string }[],
+    preferredModel?: string
   ): Promise<{ ok: true; data: ProviderChatResult } | { ok: false; err: ProviderChatError }> {
+    if (!hasGeminiKey()) {
+      return {
+        ok: false,
+        err: {
+          error: 'GEMINI_API_KEY is not configured on the server.',
+          status: 503,
+          provider: 'gemini',
+          model: preferredModel || 'gemini-3.5-flash-lite',
+          diagnostics: 'Add GEMINI_API_KEY in AI Studio Secrets or Vercel Environment Variables.',
+        },
+      };
+    }
+
     const attempts: string[] = [];
     const chatInput = buildChatInput(message, history);
+    const orderedCandidates = preferredModel
+      ? [
+          ...GEMINI_FREE_MODELS.filter((c) => c.model === preferredModel),
+          ...GEMINI_FREE_MODELS.filter((c) => c.model !== preferredModel),
+        ]
+      : GEMINI_FREE_MODELS;
 
-    if (hasGeminiKey()) {
-      const ai = new GoogleGenAI({
-        apiKey: process.env.GEMINI_API_KEY,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-      });
-      for (const candidate of GEMINI_FREE_MODELS) {
-        try {
-          const resp = await ai.interactions.create({
-            model: candidate.model,
-            system_instruction: systemInstruction,
-            input: chatInput,
-            generation_config: { thinking_level: candidate.thinking },
-            store: false,
-          });
-          const text = resp.output_text?.trim();
-          if (text) {
-            return {
-              ok: true,
-              data: {
-                reply: text,
-                provider: 'gemini',
-                providerLabel: 'Google Gemini (Free Tier)',
-                model: candidate.model,
-                tier: 'Free Tier',
-              },
-            };
-          }
-          attempts.push(`${candidate.model}: empty response`);
-        } catch (err) {
-          attempts.push(`${candidate.model}: ${extractShortError(err)}`);
+    const ai = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+
+    for (const candidate of orderedCandidates) {
+      try {
+        const resp = await ai.interactions.create({
+          model: candidate.model,
+          system_instruction: systemInstruction,
+          input: chatInput,
+          generation_config: { thinking_level: candidate.thinking },
+          store: false,
+        });
+        const text = resp.output_text?.trim();
+        if (text) {
+          return {
+            ok: true,
+            data: {
+              reply: text,
+              provider: 'gemini',
+              providerLabel: 'Google Gemini',
+              model: candidate.model,
+              tier: 'Free Tier',
+            },
+          };
         }
-      }
-    } else {
-      attempts.push('gemini: GEMINI_API_KEY not configured');
-    }
-
-    if (hasOpenAiKey()) {
-      try {
-        const text = await callOpenAiCompatible(
-          'https://api.openai.com/v1/chat/completions',
-          process.env.OPENAI_API_KEY!,
-          'gpt-4o-mini',
-          systemInstruction,
-          message,
-          history
-        );
-        return {
-          ok: true,
-          data: {
-            reply: text,
-            provider: 'openai',
-            providerLabel: 'OpenAI (ChatGPT)',
-            model: 'gpt-4o-mini',
-            tier: 'Fallback',
-          },
-        };
+        attempts.push(`${candidate.model}: empty response`);
       } catch (err) {
-        attempts.push(`openai/gpt-4o-mini: ${extractShortError(err)}`);
+        attempts.push(`${candidate.model}: ${extractShortError(err)}`);
       }
     }
 
-    if (hasDeepSeekKey()) {
-      try {
-        const text = await callOpenAiCompatible(
-          'https://api.deepseek.com/v1/chat/completions',
-          process.env.DEEPSEEK_API_KEY!,
-          'deepseek-chat',
-          systemInstruction,
-          message,
-          history
-        );
-        return {
-          ok: true,
-          data: {
-            reply: text,
-            provider: 'deepseek',
-            providerLabel: 'DeepSeek',
-            model: 'deepseek-chat',
-            tier: 'Fallback',
-          },
-        };
-      } catch (err) {
-        attempts.push(`deepseek/deepseek-chat: ${extractShortError(err)}`);
-      }
-    }
-
-    const anyConfigured = hasGeminiKey() || hasOpenAiKey() || hasDeepSeekKey();
     return {
       ok: false,
       err: {
-        error: anyConfigured
-          ? 'All configured AI providers failed to respond.'
-          : 'No AI provider key is configured on the server.',
-        status: anyConfigured ? 502 : 503,
-        provider: anyConfigured ? 'multi-provider' : 'unconfigured',
-        model: 'none',
+        error: 'Google Gemini failed to respond.',
+        status: 502,
+        provider: 'gemini',
+        model: preferredModel || 'gemini-3.5-flash-lite',
         diagnostics: attempts.join(' | ').slice(0, 320),
       },
     };
   }
 
-  // Streaming Natural Conversational AI Assistant (SSE) with Gemini-first multi-provider fallback
+  // Streaming Gemini AI Assistant (SSE)
   app.post('/api/chat/stream', async (req, res) => {
     const { message, language, catalog, articlesCatalog, history } = req.body as {
       message?: string;
@@ -1318,17 +1211,17 @@ How to converse:
       res.status(400).json({
         error: 'Message is required.',
         status: 400,
-        provider: 'validation',
+        provider: 'gemini',
         diagnostics: 'Empty prompt submitted',
       });
       return;
     }
 
-    if (!hasGeminiKey() && !hasOpenAiKey() && !hasDeepSeekKey()) {
+    if (!hasGeminiKey()) {
       res.status(503).json({
-        error: 'No AI provider key is configured on the server.',
+        error: 'GEMINI_API_KEY is not configured on the server.',
         status: 503,
-        provider: 'unconfigured',
+        provider: 'gemini',
         model: 'none',
         diagnostics: 'GEMINI_API_KEY not set in server environment',
       });
@@ -1358,67 +1251,51 @@ How to converse:
     const chatInput = buildChatInput(message, history);
 
     let emittedAny = false;
-    let activeProvider = 'gemini';
-    let activeProviderLabel = 'Google Gemini (Free Tier)';
     let activeModel = 'gemini-3.5-flash-lite';
-    let activeTier = 'Free Tier';
     const attempts: string[] = [];
 
     try {
-      if (hasGeminiKey()) {
-        const ai = new GoogleGenAI({
-          apiKey: process.env.GEMINI_API_KEY,
-          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-        });
+      const ai = new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
 
-        for (const candidate of GEMINI_FREE_MODELS) {
-          try {
-            const stream = await ai.interactions.create({
-              model: candidate.model,
-              system_instruction: systemInstruction,
-              input: chatInput,
-              generation_config: { thinking_level: candidate.thinking },
-              stream: true,
-              store: false,
-            });
+      for (const candidate of GEMINI_FREE_MODELS) {
+        try {
+          const stream = await ai.interactions.create({
+            model: candidate.model,
+            system_instruction: systemInstruction,
+            input: chatInput,
+            generation_config: { thinking_level: candidate.thinking },
+            stream: true,
+            store: false,
+          });
+          activeModel = candidate.model;
 
-            activeProvider = 'gemini';
-            activeProviderLabel = 'Google Gemini (Free Tier)';
-            activeModel = candidate.model;
-            activeTier = 'Free Tier';
-
-            for await (const event of stream) {
-              if (
-                event.event_type === 'step.delta' &&
-                event.delta.type === 'text' &&
-                event.delta.text
-              ) {
-                emittedAny = true;
-                res.write(
-                  `data: ${JSON.stringify({ type: 'delta', text: event.delta.text })}\n\n`
-                );
-              }
+          for await (const event of stream) {
+            if (
+              event.event_type === 'step.delta' &&
+              event.delta.type === 'text' &&
+              event.delta.text
+            ) {
+              emittedAny = true;
+              res.write(
+                `data: ${JSON.stringify({ type: 'delta', text: event.delta.text })}\n\n`
+              );
             }
-            if (emittedAny) break;
-            attempts.push(`${candidate.model}: empty stream`);
-          } catch (candidateErr) {
-            if (emittedAny) throw candidateErr;
-            attempts.push(`${candidate.model}: ${extractShortError(candidateErr)}`);
           }
+          if (emittedAny) break;
+          attempts.push(`${candidate.model}: empty stream`);
+        } catch (candidateErr) {
+          if (emittedAny) throw candidateErr;
+          attempts.push(`${candidate.model}: ${extractShortError(candidateErr)}`);
         }
-      } else {
-        attempts.push('gemini: GEMINI_API_KEY not configured');
       }
 
-      // If Gemini streaming yielded nothing, try non-streaming fallback providers (OpenAI / DeepSeek / Gemini retry)
       if (!emittedAny) {
-        const fallback = await runMultiProviderChat(systemInstruction, message, history);
+        const fallback = await runGeminiChat(systemInstruction, message, history);
         if (fallback.ok) {
-          emittedAny = true;
-          activeProvider = fallback.data.provider;
-          activeProviderLabel = fallback.data.providerLabel;
           activeModel = fallback.data.model;
-          activeTier = fallback.data.tier;
           res.write(
             `data: ${JSON.stringify({ type: 'delta', text: fallback.data.reply })}\n\n`
           );
@@ -1428,7 +1305,7 @@ How to converse:
               type: 'error',
               error: fallback.err.error,
               status: fallback.err.status,
-              provider: fallback.err.provider,
+              provider: 'gemini',
               model: fallback.err.model,
               diagnostics: [...attempts, fallback.err.diagnostics].filter(Boolean).join(' | ').slice(0, 320),
             })}\n\n`
@@ -1443,10 +1320,10 @@ How to converse:
           type: 'meta',
           matchedArticleIds: matchedIds,
           suggestedRoute,
-          provider: activeProvider,
-          providerLabel: activeProviderLabel,
+          provider: 'gemini',
+          providerLabel: 'Google Gemini',
           model: activeModel,
-          tier: activeTier,
+          tier: 'Free Tier',
         })}\n\n`
       );
       res.write(`data: ${JSON.stringify({ type: 'done' })}\n\n`);
@@ -1457,7 +1334,7 @@ How to converse:
           type: 'error',
           error: 'AI streaming interrupted.',
           status: 502,
-          provider: activeProvider,
+          provider: 'gemini',
           model: activeModel,
           diagnostics: [...attempts, extractShortError(err)].filter(Boolean).join(' | ').slice(0, 320),
         })}\n\n`
@@ -1466,14 +1343,13 @@ How to converse:
     }
   });
 
-  // Strict Multi-Provider AI Chat Endpoint (parity with Vercel api/chat.ts)
+  // Google Gemini ONLY Chat Endpoint (parity with Vercel api/chat.ts)
   app.post('/api/chat', async (req, res) => {
     const body = (req.body || {}) as {
       prompt?: string;
       message?: string;
       lang?: string;
       language?: string;
-      provider?: string;
       model?: string;
       catalog?: ChatCatalogEntry[];
       articlesCatalog?: {
@@ -1500,7 +1376,7 @@ How to converse:
         ok: false,
         error: 'Prompt is required.',
         status: 400,
-        provider: 'validation',
+        provider: 'gemini',
         diagnostics: 'Empty prompt submitted',
       });
       return;
@@ -1531,190 +1407,11 @@ How to converse:
     const targetLang = langName(activeLanguage);
     const systemInstruction = buildChatSystemInstruction(targetLang, topArticles);
 
-    const requestedProvider =
-      typeof body.provider === 'string' ? body.provider.trim().toLowerCase() : '';
-
-    // Route strictly when a specific provider is selected from the switcher UI
-    if (requestedProvider === 'openai' || requestedProvider === 'chatgpt') {
-      const model =
-        body.model === 'gpt-4o' || body.model === 'gpt-4o-mini'
-          ? body.model
-          : 'gpt-4o-mini';
-      if (!hasOpenAiKey()) {
-        res.status(503).json({
-          ok: false,
-          error: 'OPENAI_API_KEY is not configured in server environment variables.',
-          status: 503,
-          provider: 'openai',
-          providerLabel: 'ChatGPT / OpenAI',
-          model,
-          missingEnvVar: 'OPENAI_API_KEY',
-          diagnostics: 'Add OPENAI_API_KEY in Vercel Project Settings > Environment Variables and redeploy.',
-        });
-        return;
-      }
-      try {
-        const reply = await callOpenAiCompatible(
-          'https://api.openai.com/v1/chat/completions',
-          process.env.OPENAI_API_KEY!,
-          model,
-          systemInstruction,
-          userPrompt,
-          body.history
-        );
-        res.json({
-          ok: true,
-          reply,
-          provider: 'openai',
-          providerLabel: 'ChatGPT / OpenAI',
-          model,
-          matchedArticleIds: matchedIds,
-          suggestedRoute,
-        });
-      } catch (err) {
-        res.status(502).json({
-          ok: false,
-          error: 'OpenAI API request failed.',
-          status: 502,
-          provider: 'openai',
-          providerLabel: 'ChatGPT / OpenAI',
-          model,
-          diagnostics: extractShortError(err),
-        });
-      }
-      return;
-    }
-
-    if (requestedProvider === 'deepseek') {
-      const model =
-        body.model === 'deepseek-reasoner' || body.model === 'deepseek-chat'
-          ? body.model
-          : 'deepseek-chat';
-      if (!hasDeepSeekKey()) {
-        res.status(503).json({
-          ok: false,
-          error: 'DEEPSEEK_API_KEY is not configured in server environment variables.',
-          status: 503,
-          provider: 'deepseek',
-          providerLabel: 'DeepSeek',
-          model,
-          missingEnvVar: 'DEEPSEEK_API_KEY',
-          diagnostics: 'Add DEEPSEEK_API_KEY in Vercel Project Settings > Environment Variables and redeploy.',
-        });
-        return;
-      }
-      try {
-        const reply = await callOpenAiCompatible(
-          'https://api.deepseek.com/v1/chat/completions',
-          process.env.DEEPSEEK_API_KEY!,
-          model,
-          systemInstruction,
-          userPrompt,
-          body.history
-        );
-        res.json({
-          ok: true,
-          reply,
-          provider: 'deepseek',
-          providerLabel: 'DeepSeek',
-          model,
-          matchedArticleIds: matchedIds,
-          suggestedRoute,
-        });
-      } catch (err) {
-        res.status(502).json({
-          ok: false,
-          error: 'DeepSeek API request failed.',
-          status: 502,
-          provider: 'deepseek',
-          providerLabel: 'DeepSeek',
-          model,
-          diagnostics: extractShortError(err),
-        });
-      }
-      return;
-    }
-
-    if (requestedProvider === 'gemini') {
-      const allowedGemini = new Set([
-        'gemini-3.5-flash-lite',
-        'gemini-helium',
-        'gemini-4-hydrogen',
-      ]);
-      const model = (
-        typeof body.model === 'string' && allowedGemini.has(body.model)
-          ? body.model
-          : 'gemini-3.5-flash-lite'
-      ) as 'gemini-3.5-flash-lite' | 'gemini-helium' | 'gemini-4-hydrogen';
-      const thinkingLevel = model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low';
-
-      if (!hasGeminiKey()) {
-        res.status(503).json({
-          ok: false,
-          error: 'GEMINI_API_KEY is not configured in server environment variables.',
-          status: 503,
-          provider: 'gemini',
-          providerLabel: 'Google Gemini',
-          model,
-          missingEnvVar: 'GEMINI_API_KEY',
-          diagnostics: 'Add GEMINI_API_KEY in Vercel Project Settings > Environment Variables or AI Studio Secrets.',
-        });
-        return;
-      }
-
-      try {
-        const ai = new GoogleGenAI({
-          apiKey: process.env.GEMINI_API_KEY,
-          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-        });
-        const resp = await ai.interactions.create({
-          model,
-          system_instruction: systemInstruction,
-          input: buildChatInput(userPrompt, body.history),
-          generation_config: { thinking_level: thinkingLevel },
-          store: false,
-        });
-        const reply = resp.output_text?.trim();
-        if (!reply) {
-          res.status(502).json({
-            ok: false,
-            error: 'Gemini returned an empty response.',
-            status: 502,
-            provider: 'gemini',
-            providerLabel: 'Google Gemini',
-            model,
-            diagnostics: 'output_text was empty.',
-          });
-          return;
-        }
-        res.json({
-          ok: true,
-          reply,
-          provider: 'gemini',
-          providerLabel: 'Google Gemini',
-          model,
-          matchedArticleIds: matchedIds,
-          suggestedRoute,
-        });
-      } catch (err) {
-        res.status(502).json({
-          ok: false,
-          error: 'Gemini API request failed.',
-          status: 502,
-          provider: 'gemini',
-          providerLabel: 'Google Gemini',
-          model,
-          diagnostics: extractShortError(err),
-        });
-      }
-      return;
-    }
-
-    // Legacy fallback when no explicit provider is specified
-    const result = await runMultiProviderChat(
+    const result = await runGeminiChat(
       systemInstruction,
       userPrompt,
-      body.history
+      body.history,
+      typeof body.model === 'string' ? body.model : undefined
     );
     if (!result.ok) {
       res.status(result.err.status).json(result.err);
@@ -1724,13 +1421,104 @@ How to converse:
     res.json({
       ok: true,
       reply: result.data.reply,
-      provider: result.data.provider,
-      providerLabel: result.data.providerLabel,
+      provider: 'gemini',
+      providerLabel: 'Google Gemini',
       model: result.data.model,
       tier: result.data.tier,
       matchedArticleIds: matchedIds,
       suggestedRoute,
     });
+  });
+
+  // Optional Free-Tier Gemini Image Generation (parity with Vercel api/image.ts)
+  app.post('/api/image', async (req, res) => {
+    const IMAGE_MODEL = 'gemini-3.1-flash-lite-image';
+    const body = (req.body || {}) as { prompt?: string; aspectRatio?: string };
+    const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+    if (!prompt) {
+      res.status(400).json({ ok: false, error: 'Prompt is required.', status: 400 });
+      return;
+    }
+
+    const aspectRatio =
+      typeof body.aspectRatio === 'string' &&
+      ['1:1', '16:9', '4:3', '3:4'].includes(body.aspectRatio)
+        ? body.aspectRatio
+        : '1:1';
+
+    if (!hasGeminiKey()) {
+      res.status(503).json({
+        ok: false,
+        available: false,
+        code: 'FREE_TIER_IMAGE_UNAVAILABLE',
+        status: 503,
+        model: IMAGE_MODEL,
+        error: 'Free image generation is currently unavailable because GEMINI_API_KEY is not configured.',
+        diagnostics: 'Missing GEMINI_API_KEY.',
+      });
+      return;
+    }
+
+    try {
+      const ai = new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
+
+      const interaction = await ai.interactions.create({
+        model: IMAGE_MODEL,
+        input: prompt,
+        response_format: {
+          type: 'image',
+          aspect_ratio: aspectRatio,
+        },
+        store: false,
+      });
+
+      const img = interaction.output_image;
+      if (!img?.data) {
+        res.status(503).json({
+          ok: false,
+          available: false,
+          code: 'FREE_TIER_IMAGE_UNAVAILABLE',
+          status: 503,
+          model: IMAGE_MODEL,
+          error: 'Free image generation returned no image on this key.',
+          diagnostics: 'output_image.data was empty.',
+        });
+        return;
+      }
+
+      const mimeType = img.mime_type || 'image/png';
+      res.json({
+        ok: true,
+        available: true,
+        model: IMAGE_MODEL,
+        mimeType,
+        imageUrl: `data:${mimeType};base64,${img.data}`,
+      });
+    } catch (err) {
+      const msg = extractShortError(err).toLowerCase();
+      const status =
+        msg.includes('402') || msg.includes('billing') || msg.includes('payment')
+          ? 402
+          : msg.includes('403') || msg.includes('permission_denied') || msg.includes('denied')
+            ? 403
+            : msg.includes('429') || msg.includes('resource_exhausted') || msg.includes('quota')
+              ? 429
+              : msg.includes('404') || msg.includes('not_found')
+                ? 404
+                : 503;
+      res.status(status).json({
+        ok: false,
+        available: false,
+        code: 'FREE_TIER_IMAGE_UNAVAILABLE',
+        status,
+        model: IMAGE_MODEL,
+        error: 'Free image generation is currently unavailable on this API tier (quota/billing guardrail active).',
+        diagnostics: extractShortError(err),
+      });
+    }
   });
 
   // Interactive 8-Language Translation Game AI Endpoint

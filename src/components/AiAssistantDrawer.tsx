@@ -4,6 +4,8 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Compass,
+  Download,
+  Image as ImageIcon,
   Loader2,
   RefreshCw,
   RotateCcw,
@@ -15,11 +17,10 @@ import { FEATURES_2027_COPY } from '../config/features2027';
 import { UI_TRANSLATIONS } from '../config/i18n';
 import { getLocalizedArticle } from '../data/articles';
 import { Article, LanguageCode, RoutePage } from '../types/news';
+import { ErrorBoundary } from './ErrorBoundary';
 
-export type AiProviderId = 'gemini' | 'openai' | 'deepseek';
-
-interface ProviderHealthInfo {
-  id: AiProviderId;
+interface GeminiHealthInfo {
+  id: 'gemini';
   label: string;
   envVar: string;
   configured: boolean;
@@ -27,31 +28,13 @@ interface ProviderHealthInfo {
   models: string[];
 }
 
-const DEFAULT_PROVIDERS: Record<AiProviderId, ProviderHealthInfo> = {
-  gemini: {
-    id: 'gemini',
-    label: 'Google Gemini',
-    envVar: 'GEMINI_API_KEY',
-    configured: false,
-    defaultModel: 'gemini-3.5-flash-lite',
-    models: ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-hydrogen'],
-  },
-  openai: {
-    id: 'openai',
-    label: 'ChatGPT / OpenAI',
-    envVar: 'OPENAI_API_KEY',
-    configured: false,
-    defaultModel: 'gpt-4o-mini',
-    models: ['gpt-4o-mini', 'gpt-4o'],
-  },
-  deepseek: {
-    id: 'deepseek',
-    label: 'DeepSeek',
-    envVar: 'DEEPSEEK_API_KEY',
-    configured: false,
-    defaultModel: 'deepseek-chat',
-    models: ['deepseek-chat', 'deepseek-reasoner'],
-  },
+const DEFAULT_GEMINI: GeminiHealthInfo = {
+  id: 'gemini',
+  label: 'Google Gemini',
+  envVar: 'GEMINI_API_KEY',
+  configured: false,
+  defaultModel: 'gemini-3.5-flash-lite',
+  models: ['gemini-3.5-flash-lite', 'gemini-helium', 'gemini-4-hydrogen'],
 };
 
 interface AiAssistantDrawerProps {
@@ -67,16 +50,17 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   text: string;
+  imageUrl?: string;
+  imageMode?: boolean;
   isStreaming?: boolean;
   isError?: boolean;
+  isGuardrailNotice?: boolean;
   matchedIds?: string[];
   suggestedRoute?: string;
-  providerLabel?: string;
   model?: string;
   diagnostic?: string;
   retryQuery?: string;
-  retryProvider?: AiProviderId;
-  retryModel?: string;
+  retryAsImage?: boolean;
 }
 
 const QUICK_PROMPTS: Record<LanguageCode, string[]> = {
@@ -101,43 +85,142 @@ const ROUTE_OPEN_LABEL: Record<LanguageCode, string> = {
   tr: 'Önerilen Bölüme Git',
 };
 
+const IMAGE_UI_COPY: Record<
+  LanguageCode,
+  {
+    toggleLabel: string;
+    placeholder: string;
+    generating: string;
+    unavailable: string;
+    download: string;
+    guardrailBadge: string;
+  }
+> = {
+  ar: {
+    toggleLabel: 'تصميم صورة (مجاني فقط)',
+    placeholder: 'صف الصورة أو التصميم المطلوب...',
+    generating: 'جارٍ التحقق من توفر التوليد المجاني وتصميم الصورة...',
+    unavailable:
+      'توليد الصور المجاني (Nano Banana Free) غير متاح حالياً على مفتاح API المستخدم (تم تفعيل الحماية من الفوترة المدفوعة). يمكنك متابعة المحادثة النصية مجاناً عبر Google Gemini.',
+    download: 'تنزيل الصورة',
+    guardrailBadge: 'حماية التكلفة نشطة — بدون فوترة مدفوعة',
+  },
+  en: {
+    toggleLabel: 'Image Mode (Free Only)',
+    placeholder: 'Describe the graphic or illustration...',
+    generating: 'Checking free-tier availability and generating image...',
+    unavailable:
+      'Free-tier image generation (Nano Banana Free) is currently unavailable on this API key (billing guardrail active). You can continue chatting normally via Google Gemini.',
+    download: 'Download image',
+    guardrailBadge: 'Cost guardrail active — no paid billing triggered',
+  },
+  fr: {
+    toggleLabel: 'Mode Image (Gratuit)',
+    placeholder: 'Décrivez l’illustration souhaitée...',
+    generating: 'Vérification du quota gratuit et génération...',
+    unavailable:
+      'La génération d’images gratuite (Nano Banana Free) est indisponible sur cette clé API (protection anti-facturation active). Continuez la discussion texte avec Google Gemini.',
+    download: 'Télécharger',
+    guardrailBadge: 'Garde-fou coût actif — aucune facturation',
+  },
+  zgh_tifinagh: {
+    toggleLabel: 'ⵜⴰⵡⵍⴰⴼⵜ (ⴼⴰⴱⵓⵔ)',
+    placeholder: 'ⴳⵍⵎ ⵜⴰⵡⵍⴰⴼⵜ...',
+    generating: 'ⴰⵙⵏⵓⵍⴼⵓ ⵏ ⵜⵡⵍⴰⴼⵜ...',
+    unavailable:
+      'ⴰⵙⵏⵓⵍⴼⵓ ⵏ ⵜⵡⵍⴰⴼⵉⵏ ⴼⴰⴱⵓⵔ ⵓⵔ ⵢⵓⵊⵉⴷ ⵜⵓⵔⴰ. ⴽⵎⵎⵍ ⴰⵎⵙⴰⵡⴰⵍ ⵙ Google Gemini.',
+    download: 'ⵙⴰⴳⵎ',
+    guardrailBadge: 'ⴰⵃⵟⵟⵓ ⵏ ⵜⴼⴰⵜⵓⵔⵜ',
+  },
+  zgh_latin: {
+    toggleLabel: 'Tugna (Bennan)',
+    placeholder: 'Glem tugna i tebɣiḍ...',
+    generating: 'Asqdec n tugna...',
+    unavailable:
+      'Asnulfu n tugniwin bennan ur yelli ara tura. Kemmel amsawal s Google Gemini.',
+    download: 'Sider',
+    guardrailBadge: 'Aḥraz n tfaturt yermed',
+  },
+  zh: {
+    toggleLabel: '免费生图模式',
+    placeholder: '描述您想要生成的插画或图形...',
+    generating: '正在检查免费额度并生成图片...',
+    unavailable:
+      '当前 API 密钥暂不支持免费图片生成（已启用防计费保护）。您仍可继续使用 Google Gemini 文本对话。',
+    download: '下载图片',
+    guardrailBadge: '防计费保护已开启',
+  },
+  es: {
+    toggleLabel: 'Modo Imagen (Gratis)',
+    placeholder: 'Describe la ilustración deseada...',
+    generating: 'Comprobando cuota gratuita y generando...',
+    unavailable:
+      'La generación gratuita de imágenes (Nano Banana Free) no está disponible en esta clave API (protección de facturación activa). Puedes seguir chateando con Google Gemini.',
+    download: 'Descargar',
+    guardrailBadge: 'Protección de costes activa',
+  },
+  tr: {
+    toggleLabel: 'Görsel Modu (Ücretsiz)',
+    placeholder: 'Oluşturmak istediğiniz görseli tarif edin...',
+    generating: 'Ücretsiz kota kontrol ediliyor ve görsel oluşturuluyor...',
+    unavailable:
+      'Ücretsiz görsel oluşturma (Nano Banana Free) bu API anahtarında şu an kullanılamıyor (faturalandırma koruması aktif). Google Gemini ile yazılı sohbete devam edebilirsiniz.',
+    download: 'İndir',
+    guardrailBadge: 'Maliyet koruması aktif',
+  },
+};
+
 const DRAWER_EXTRA_LABELS: Record<
   LanguageCode,
-  { resetChat: string; errorMsg: string }
+  { resetChat: string; errorMsg: string; geminiOnlyLabel: string }
 > = {
   ar: {
     resetChat: 'محادثة جديدة',
-    errorMsg: 'تعذّر إتمام الطلب عبر المزوّد المحدد.',
+    errorMsg: 'تعذّر إتمام الطلب عبر Google Gemini.',
+    geminiOnlyLabel: 'يعمل حصرياً بمحرك Google Gemini (GEMINI_API_KEY)',
   },
   zgh_tifinagh: {
     resetChat: 'ⴰⵎⵙⴰⵡⴰⵍ ⴰⵎⴰⵢⵏⵓ',
-    errorMsg: 'ⵉⵍⵍⴰ ⵓⵏⵣⴳⵓⵎ ⴳ ⵓⵣⴷⴰⵢ ⵏ AI.',
+    errorMsg: 'ⵉⵍⵍⴰ ⵓⵏⵣⴳⵓⵎ ⴳ ⵓⵣⴷⴰⵢ ⵏ Google Gemini.',
+    geminiOnlyLabel: 'Google Gemini (GEMINI_API_KEY)',
   },
   zgh_latin: {
     resetChat: 'Adiwenni amaynut',
-    errorMsg: 'Tuccḍa deg tuqqna ɣer AI, ɛreḍ tikkelt-nniḍen.',
+    errorMsg: 'Tuccḍa deg tuqqna ɣer Google Gemini.',
+    geminiOnlyLabel: 'Google Gemini (GEMINI_API_KEY)',
   },
   en: {
     resetChat: 'New chat',
-    errorMsg: 'Unable to complete the request with the selected AI provider.',
+    errorMsg: 'Unable to complete the request via Google Gemini.',
+    geminiOnlyLabel: 'Powered solely by Google Gemini (GEMINI_API_KEY)',
   },
   fr: {
     resetChat: 'Nouvelle discussion',
-    errorMsg: 'Impossible de joindre le fournisseur IA sélectionné.',
+    errorMsg: 'Impossible de joindre Google Gemini.',
+    geminiOnlyLabel: 'Propulsé uniquement par Google Gemini (GEMINI_API_KEY)',
   },
   zh: {
     resetChat: '新对话',
-    errorMsg: '无法通过所选 AI 服务商完成请求。',
+    errorMsg: '无法通过 Google Gemini 完成请求。',
+    geminiOnlyLabel: '由 Google Gemini 独家驱动 (GEMINI_API_KEY)',
   },
   es: {
     resetChat: 'Nueva conversación',
-    errorMsg: 'No se pudo completar la solicitud con el proveedor seleccionado.',
+    errorMsg: 'No se pudo completar la solicitud con Google Gemini.',
+    geminiOnlyLabel: 'Impulsado exclusivamente por Google Gemini (GEMINI_API_KEY)',
   },
   tr: {
     resetChat: 'Yeni sohbet',
-    errorMsg: 'Seçili yapay zekâ sağlayıcısı ile istek tamamlanamadı.',
+    errorMsg: 'Google Gemini ile istek tamamlanamadı.',
+    geminiOnlyLabel: 'Yalnızca Google Gemini tarafından desteklenir (GEMINI_API_KEY)',
   },
 };
+
+function looksLikeImageRequest(text: string): boolean {
+  return /^(draw|illustrate|design|generate an? image|create an? image|paint)\b|(ارسم|صمم صورة|صمّم صورة|أنشئ صورة|توليد صورة|رسم بياني|dessine|génère une image)/i.test(
+    text.trim()
+  );
+}
 
 function mapSuggestedRoute(rawRoute?: string): RoutePage | null {
   if (!rawRoute) return null;
@@ -150,6 +233,8 @@ function mapSuggestedRoute(rawRoute?: string): RoutePage | null {
   if (r === 'advertising') return { type: 'advertising' };
   if (r === 'map') return { type: 'map' };
   if (r === 'dossier') return { type: 'dossier' };
+  if (r === 'live_app') return { type: 'live_app' };
+  if (r === 'cinema') return { type: 'cinema' };
   const sectionIds = [
     'national', 'local', 'international', 'politics', 'economy', 'history',
     'education', 'culture', 'amazigh_identity', 'women_affairs', 'religion_thought',
@@ -172,15 +257,12 @@ export function AiAssistantDrawer({
   const t = UI_TRANSLATIONS[language];
   const fCopy = FEATURES_2027_COPY[language] || FEATURES_2027_COPY.ar;
   const extra = DRAWER_EXTRA_LABELS[language] || DRAWER_EXTRA_LABELS.ar;
+  const imgCopy = IMAGE_UI_COPY[language] || IMAGE_UI_COPY.ar;
 
-  const [providers, setProviders] = useState<Record<AiProviderId, ProviderHealthInfo>>(
-    DEFAULT_PROVIDERS
-  );
+  const [geminiInfo, setGeminiInfo] = useState<GeminiHealthInfo>(DEFAULT_GEMINI);
   const [healthLoading, setHealthLoading] = useState(false);
-  const [selectedProvider, setSelectedProvider] = useState<AiProviderId>('gemini');
-  const [selectedModel, setSelectedModel] = useState<string>(
-    DEFAULT_PROVIDERS.gemini.defaultModel
-  );
+  const [selectedModel, setSelectedModel] = useState<string>(DEFAULT_GEMINI.defaultModel);
+  const [imageMode, setImageMode] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -192,18 +274,12 @@ export function AiAssistantDrawer({
     try {
       const res = await fetch('/api/health', { cache: 'no-store' });
       if (!res.ok) return;
-      const data = (await res.json()) as {
-        providers?: Partial<Record<AiProviderId, ProviderHealthInfo>>;
-      };
-      if (data?.providers) {
-        setProviders({
-          gemini: data.providers.gemini || DEFAULT_PROVIDERS.gemini,
-          openai: data.providers.openai || DEFAULT_PROVIDERS.openai,
-          deepseek: data.providers.deepseek || DEFAULT_PROVIDERS.deepseek,
-        });
+      const data = (await res.json()) as { provider?: GeminiHealthInfo };
+      if (data?.provider) {
+        setGeminiInfo(data.provider);
       }
     } catch {
-      // keep existing honest state
+      // Keep honest default state
     } finally {
       setHealthLoading(false);
     }
@@ -227,25 +303,75 @@ export function AiAssistantDrawer({
 
   if (!open) return null;
 
-  const handleSelectProvider = (providerId: AiProviderId) => {
-    setSelectedProvider(providerId);
-    setSelectedModel(providers[providerId].defaultModel);
+  const sendImageRequest = async (query: string, botId: string, signal: AbortSignal) => {
+    const res = await fetch('/api/image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: query, aspectRatio: '1:1' }),
+      signal,
+    });
+
+    const data = (await res.json().catch(() => null)) as {
+      ok?: boolean;
+      available?: boolean;
+      code?: string;
+      status?: number;
+      model?: string;
+      imageUrl?: string;
+      error?: string;
+      diagnostics?: string;
+    } | null;
+
+    if (!res.ok || !data?.imageUrl) {
+      const diag = [
+        `HTTP ${data?.status ?? res.status}`,
+        data?.code || 'FREE_TIER_IMAGE_UNAVAILABLE',
+        data?.diagnostics,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === botId
+            ? {
+                ...m,
+                text: imgCopy.unavailable,
+                diagnostic: diag,
+                model: data?.model || 'gemini-3.1-flash-lite-image',
+                isStreaming: false,
+                isError: true,
+                isGuardrailNotice: true,
+                retryQuery: query,
+                retryAsImage: true,
+              }
+            : m
+        )
+      );
+      return;
+    }
+
+    setMessages((prev) =>
+      prev.map((m) =>
+        m.id === botId
+          ? {
+              ...m,
+              text: query,
+              imageUrl: data.imageUrl,
+              imageMode: true,
+              model: data.model || 'gemini-3.1-flash-lite-image',
+              isStreaming: false,
+              isError: false,
+            }
+          : m
+      )
+    );
   };
 
-  const activeProviderInfo = providers[selectedProvider];
-
-  // Unified handler for BOTH typed messages AND suggested prompt chips -> POST /api/chat
-  const sendMessage = async (
-    textToSend?: string,
-    overrideProvider?: AiProviderId,
-    overrideModel?: string
-  ) => {
+  const sendMessage = async (textToSend?: string, forceImage?: boolean) => {
     const query = (textToSend ?? input).trim();
     if (!query || loading) return;
 
-    const targetProvider = overrideProvider ?? selectedProvider;
-    const targetModel = overrideModel ?? selectedModel;
-
+    const runAsImage = forceImage ?? (imageMode || looksLikeImageRequest(query));
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
       role: 'user',
@@ -253,8 +379,8 @@ export function AiAssistantDrawer({
     };
     const botId = `a-${Date.now() + 1}`;
     const historySnapshot = messages
-      .filter((m) => !m.isError && m.text.trim())
-      .slice(-8)
+      .filter((m) => !m.isError && !m.imageUrl && m.text.trim())
+      .slice(-16)
       .map((m) => ({
         role: m.role,
         text: m.text,
@@ -267,9 +393,9 @@ export function AiAssistantDrawer({
         id: botId,
         role: 'assistant',
         text: '',
+        imageMode: runAsImage,
         isStreaming: true,
-        providerLabel: providers[targetProvider].label,
-        model: targetModel,
+        model: runAsImage ? 'gemini-3.1-flash-lite-image' : selectedModel,
       },
     ]);
     if (!textToSend) setInput('');
@@ -281,34 +407,14 @@ export function AiAssistantDrawer({
     const timeoutId = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 25000);
-
-    const applyError = (
-      msgText: string,
-      diagParts: (string | number | undefined)[]
-    ) => {
-      const diag = diagParts
-        .filter((p) => p !== undefined && p !== null && String(p).trim() !== '')
-        .join(' · ');
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === botId
-            ? {
-                ...m,
-                text: msgText,
-                diagnostic: diag || undefined,
-                retryQuery: query,
-                retryProvider: targetProvider,
-                retryModel: targetModel,
-                isStreaming: false,
-                isError: true,
-              }
-            : m
-        )
-      );
-    };
+    }, 30000);
 
     try {
+      if (runAsImage) {
+        await sendImageRequest(query, botId, controller.signal);
+        return;
+      }
+
       const articlesCatalog = articles.map((a) => {
         const loc = getLocalizedArticle(a, language);
         return {
@@ -329,8 +435,7 @@ export function AiAssistantDrawer({
           message: query,
           lang: language,
           language,
-          provider: targetProvider,
-          model: targetModel,
+          model: selectedModel,
           articlesCatalog,
           history: historySnapshot,
         }),
@@ -342,8 +447,6 @@ export function AiAssistantDrawer({
         reply?: string;
         error?: string;
         status?: number;
-        provider?: string;
-        providerLabel?: string;
         model?: string;
         missingEnvVar?: string;
         diagnostics?: string;
@@ -352,12 +455,29 @@ export function AiAssistantDrawer({
       } | null;
 
       if (!res.ok || !data?.reply) {
-        applyError(data?.error || extra.errorMsg, [
+        const diag = [
           `HTTP ${data?.status ?? res.status}`,
-          `${data?.provider || targetProvider}/${data?.model || targetModel}`,
+          `gemini/${data?.model || selectedModel}`,
           data?.missingEnvVar ? `Missing: ${data.missingEnvVar}` : undefined,
           data?.diagnostics,
-        ]);
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === botId
+              ? {
+                  ...m,
+                  text: data?.error || extra.errorMsg,
+                  diagnostic: diag,
+                  retryQuery: query,
+                  retryAsImage: false,
+                  isStreaming: false,
+                  isError: true,
+                }
+              : m
+          )
+        );
         return;
       }
 
@@ -367,8 +487,7 @@ export function AiAssistantDrawer({
             ? {
                 ...m,
                 text: data.reply || '',
-                providerLabel: data.providerLabel || providers[targetProvider].label,
-                model: data.model || targetModel,
+                model: data.model || selectedModel,
                 matchedIds: Array.isArray(data.matchedArticleIds)
                   ? data.matchedArticleIds
                   : [],
@@ -385,16 +504,40 @@ export function AiAssistantDrawer({
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === 'AbortError') {
         if (timedOut) {
-          applyError(fCopy.aiTimeoutErr, [
-            'TIMEOUT 25s',
-            `${targetProvider}/${targetModel}`,
-            '/api/chat',
-          ]);
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botId
+                ? {
+                    ...m,
+                    text: fCopy.aiTimeoutErr,
+                    diagnostic: `TIMEOUT 30s · gemini/${selectedModel}`,
+                    retryQuery: query,
+                    retryAsImage: runAsImage,
+                    isStreaming: false,
+                    isError: true,
+                  }
+                : m
+            )
+          );
         }
         return;
       }
       const errMsg = err instanceof Error ? err.message : 'Network error';
-      applyError(extra.errorMsg, [`${targetProvider}/${targetModel}`, errMsg]);
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === botId
+            ? {
+                ...m,
+                text: extra.errorMsg,
+                diagnostic: errMsg,
+                retryQuery: query,
+                retryAsImage: runAsImage,
+                isStreaming: false,
+                isError: true,
+              }
+            : m
+        )
+      );
     } finally {
       window.clearTimeout(timeoutId);
       setLoading(false);
@@ -457,84 +600,54 @@ export function AiAssistantDrawer({
           </div>
         </div>
 
-        {/* REAL Multi-Provider Switcher Bar (Gemini, ChatGPT/OpenAI, DeepSeek) */}
+        {/* Google Gemini ONLY Status & Optional Free Image Mode Bar */}
         <div className="px-3.5 py-2.5 bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300">
-              {fCopy.aiSelectProviderLabel}
-            </span>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-[11px] font-bold text-slate-900 dark:text-white truncate">
+                Google Gemini
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-bold ${
+                  geminiInfo.configured
+                    ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300'
+                }`}
+              >
+                {geminiInfo.configured ? (
+                  <CheckCircle2 className="w-2.5 h-2.5" />
+                ) : (
+                  <AlertCircle className="w-2.5 h-2.5" />
+                )}
+                <span>
+                  {geminiInfo.configured ? fCopy.aiReadyLabel : fCopy.aiKeyMissingLabel}
+                </span>
+              </span>
+            </div>
+
             <button
               type="button"
               onClick={fetchHealth}
               disabled={healthLoading}
               title={fCopy.aiRefreshHealthLabel}
-              className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-700 dark:text-sky-400 hover:underline disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1 text-[10px] font-semibold text-sky-700 dark:text-sky-400 hover:underline disabled:opacity-50 cursor-pointer shrink-0"
             >
-              <RefreshCw
-                className={`w-3 h-3 ${healthLoading ? 'animate-spin' : ''}`}
-              />
+              <RefreshCw className={`w-3 h-3 ${healthLoading ? 'animate-spin' : ''}`} />
               <span>{healthLoading ? fCopy.aiCheckingLabel : fCopy.aiRefreshHealthLabel}</span>
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-1.5">
-            {(['gemini', 'openai', 'deepseek'] as AiProviderId[]).map((pid) => {
-              const info = providers[pid];
-              const isSelected = selectedProvider === pid;
-              return (
-                <button
-                  key={pid}
-                  type="button"
-                  onClick={() => handleSelectProvider(pid)}
-                  className={`px-2 py-1.5 rounded-lg border text-start transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-slate-900 dark:bg-sky-600 text-white border-slate-900 dark:border-sky-500 shadow-xs'
-                      : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-sky-500'
-                  }`}
-                >
-                  <span className="block text-[10.5px] font-bold truncate">
-                    {pid === 'gemini'
-                      ? 'Gemini'
-                      : pid === 'openai'
-                        ? 'ChatGPT'
-                        : 'DeepSeek'}
-                  </span>
-                  <span
-                    className={`inline-flex items-center gap-1 text-[9px] font-semibold mt-0.5 ${
-                      info.configured
-                        ? isSelected
-                          ? 'text-emerald-300'
-                          : 'text-emerald-600 dark:text-emerald-400'
-                        : isSelected
-                          ? 'text-amber-300'
-                          : 'text-amber-600 dark:text-amber-400'
-                    }`}
-                  >
-                    {info.configured ? (
-                      <CheckCircle2 className="w-2.5 h-2.5 shrink-0" />
-                    ) : (
-                      <AlertCircle className="w-2.5 h-2.5 shrink-0" />
-                    )}
-                    <span className="truncate">
-                      {info.configured ? fCopy.aiReadyLabel : fCopy.aiKeyMissingLabel}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Model selector + Honest Env Warning if Key Missing */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
             <label className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-semibold">
               <span>{fCopy.aiModelLabel}:</span>
               <select
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value)}
+                disabled={imageMode}
                 dir="ltr"
-                className="px-2 py-0.5 rounded bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-[10.5px]"
+                className="px-2 py-0.5 rounded bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 font-mono text-[10.5px] disabled:opacity-50"
               >
-                {activeProviderInfo.models.map((m) => (
+                {geminiInfo.models.map((m) => (
                   <option key={m} value={m}>
                     {m}
                   </option>
@@ -542,21 +655,34 @@ export function AiAssistantDrawer({
               </select>
             </label>
 
-            {!activeProviderInfo.configured && (
-              <span
-                dir="ltr"
-                className="text-[9.5px] font-mono text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 px-1.5 py-0.5 rounded"
-              >
-                {activeProviderInfo.envVar}
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={() => setImageMode((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-colors cursor-pointer ${
+                imageMode
+                  ? 'bg-amber-500 text-slate-950 border-amber-400'
+                  : 'bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-amber-500'
+              }`}
+            >
+              <ImageIcon className="w-3 h-3" />
+              <span>{imgCopy.toggleLabel}</span>
+            </button>
           </div>
+
+          {imageMode && (
+            <p className="text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+              {imgCopy.guardrailBadge}
+            </p>
+          )}
         </div>
 
         {/* Message Feed */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           <div className="bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-xl p-3.5 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed space-y-3">
             <p>{t.aiAssistantWelcome}</p>
+            <p className="text-[10.5px] text-sky-700 dark:text-sky-300 font-semibold">
+              {extra.geminiOnlyLabel}
+            </p>
             {messages.length === 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {QUICK_PROMPTS[language].map((q) => (
@@ -564,7 +690,7 @@ export function AiAssistantDrawer({
                     key={q}
                     type="button"
                     disabled={loading}
-                    onClick={() => sendMessage(q)}
+                    onClick={() => sendMessage(q, false)}
                     className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-700 text-[11px] font-bold text-blue-800 dark:text-sky-300 hover:border-blue-600 disabled:opacity-50 cursor-pointer"
                   >
                     {q}
@@ -574,11 +700,15 @@ export function AiAssistantDrawer({
             )}
           </div>
 
-          {!activeProviderInfo.configured && messages.length === 0 && (
+          {!geminiInfo.configured && messages.length === 0 && (
             <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-[11px] text-amber-800 dark:text-amber-200 flex items-start gap-2">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
-                {fCopy.aiMissingKeyNote} (<code dir="ltr" className="font-mono font-bold">{activeProviderInfo.envVar}</code>)
+                {fCopy.aiMissingKeyNote} (
+                <code dir="ltr" className="font-mono font-bold">
+                  GEMINI_API_KEY
+                </code>
+                )
               </span>
             </div>
           )}
@@ -593,32 +723,57 @@ export function AiAssistantDrawer({
                 }`}
               >
                 <div
-                  className={`max-w-[90%] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
+                  className={`max-w-[92%] rounded-xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-line ${
                     msg.role === 'user'
                       ? 'bg-blue-700 text-white'
-                      : msg.isError
-                        ? 'bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800'
-                        : 'bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800'
+                      : msg.isGuardrailNotice
+                        ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800'
+                        : msg.isError
+                          ? 'bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800'
+                          : 'bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800'
                   }`}
                 >
-                  {msg.text ? (
-                    <span>{msg.text}</span>
-                  ) : (
+                  {msg.isStreaming ? (
                     <span className="inline-flex items-center gap-2 text-slate-500 dark:text-slate-400">
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-sky-500" />
                       <span>
-                        {t.aiAssistantThinking} ({msg.providerLabel})
+                        {msg.imageMode ? imgCopy.generating : t.aiAssistantThinking}
                       </span>
                     </span>
+                  ) : msg.imageUrl ? (
+                    <ErrorBoundary variant="widget">
+                      <div className="space-y-2">
+                        <img
+                          src={msg.imageUrl}
+                          alt={msg.text}
+                          className="w-full rounded-lg border border-slate-200 dark:border-slate-700"
+                        />
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium truncate">
+                            {msg.text}
+                          </span>
+                          <a
+                            href={msg.imageUrl}
+                            download={`madar-press-${msg.id}.png`}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-sky-600 text-white text-[10px] font-bold shrink-0"
+                          >
+                            <Download className="w-3 h-3" />
+                            <span>{imgCopy.download}</span>
+                          </a>
+                        </div>
+                      </div>
+                    </ErrorBoundary>
+                  ) : (
+                    <span>{msg.text}</span>
                   )}
                 </div>
 
                 {msg.isError && !msg.isStreaming && (
-                  <div className="mt-1.5 max-w-[90%] space-y-1.5">
+                  <div className="mt-1.5 max-w-[92%] space-y-1.5">
                     {msg.diagnostic && (
                       <p
                         dir="ltr"
-                        className="text-[10px] font-mono text-red-700/90 dark:text-red-300/90 bg-red-50/70 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900 rounded px-2 py-1 break-words text-start"
+                        className="text-[10px] font-mono text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded px-2 py-1 break-words text-start"
                       >
                         {fCopy.aiDiagnosticLabel}: {msg.diagnostic}
                       </p>
@@ -627,10 +782,8 @@ export function AiAssistantDrawer({
                       <button
                         type="button"
                         disabled={loading}
-                        onClick={() =>
-                          sendMessage(msg.retryQuery, msg.retryProvider, msg.retryModel)
-                        }
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+                        onClick={() => sendMessage(msg.retryQuery, msg.retryAsImage)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 dark:bg-sky-600 hover:opacity-90 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
                       >
                         <RotateCcw className="w-3 h-3" />
                         <span>{fCopy.aiRetryBtn}</span>
@@ -639,10 +792,9 @@ export function AiAssistantDrawer({
                   </div>
                 )}
 
-                {msg.role === 'assistant' && !msg.isError && !msg.isStreaming && msg.providerLabel && (
+                {msg.role === 'assistant' && !msg.isError && !msg.isStreaming && msg.model && (
                   <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-                    {fCopy.aiProviderLabel}: {msg.providerLabel}
-                    {msg.model ? ` · ${msg.model}` : ''}
+                    Google Gemini · {msg.model}
                   </p>
                 )}
 
@@ -704,16 +856,20 @@ export function AiAssistantDrawer({
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={t.aiAssistantPlaceholder}
+            placeholder={imageMode ? imgCopy.placeholder : t.aiAssistantPlaceholder}
             className="flex-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-600"
           />
           <button
             type="submit"
             disabled={loading || !input.trim()}
             aria-label={t.aiAssistantSend}
-            className="px-3.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-600 disabled:opacity-50 text-white font-semibold text-xs inline-flex items-center gap-1 cursor-pointer"
+            className={`px-3.5 py-2 rounded-lg disabled:opacity-50 text-white font-semibold text-xs inline-flex items-center gap-1 cursor-pointer ${
+              imageMode
+                ? 'bg-amber-600 hover:bg-amber-500'
+                : 'bg-blue-700 hover:bg-blue-600'
+            }`}
           >
-            <Send className="w-3.5 h-3.5" />
+            {imageMode ? <ImageIcon className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}
             <span>{t.aiAssistantSend}</span>
           </button>
         </form>

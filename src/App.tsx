@@ -22,6 +22,7 @@ import { BreakingTicker } from './components/BreakingTicker';
 import { ContactPage } from './components/ContactPage';
 import { DiplomaticDossierPage } from './components/DiplomaticDossierPage';
 import { EditorialStudioPage } from './components/EditorialStudioPage';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { FloatingAiOrb } from './components/FloatingAiOrb';
 import { Footer } from './components/Footer';
 import { ForYouPage } from './components/ForYouPage';
@@ -725,14 +726,16 @@ export function App() {
         onSelectArticle={(id) => navigate({ type: 'article', articleId: id })}
       />
 
-      <AiAssistantDrawer
-        open={aiChatOpen}
-        onClose={() => setAiChatOpen(false)}
-        language={language}
-        articles={allArticles}
-        onSelectArticle={(id) => navigate({ type: 'article', articleId: id })}
-        onNavigate={navigate}
-      />
+      <ErrorBoundary variant="widget" fallback={null}>
+        <AiAssistantDrawer
+          open={aiChatOpen}
+          onClose={() => setAiChatOpen(false)}
+          language={language}
+          articles={allArticles}
+          onSelectArticle={(id) => navigate({ type: 'article', articleId: id })}
+          onNavigate={navigate}
+        />
+      </ErrorBoundary>
 
       <AuthModal
         open={authModalOpen}
@@ -743,10 +746,12 @@ export function App() {
       />
 
       {!hideChromeForFocus && !aiChatOpen && (
-        <FloatingAiOrb
-          language={language}
-          onOpen={() => setAiChatOpen(true)}
-        />
+        <ErrorBoundary variant="widget" fallback={null}>
+          <FloatingAiOrb
+            language={language}
+            onOpen={() => setAiChatOpen(true)}
+          />
+        </ErrorBoundary>
       )}
 
       <SeasonalErrorBoundary>

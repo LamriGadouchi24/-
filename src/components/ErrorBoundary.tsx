@@ -3,6 +3,8 @@ import { safeSetHash } from '../utils/safeBrowser';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
+  variant?: 'page' | 'widget';
+  fallback?: React.ReactNode;
 }
 
 interface ErrorBoundaryState {
@@ -30,7 +32,6 @@ export class ErrorBoundary extends React.Component<
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo): void {
-    // Log gently for diagnostics without breaking the preview frame
     if (typeof console !== 'undefined' && console.error) {
       console.error('[Madar Press ErrorBoundary]', error, errorInfo);
     }
@@ -60,6 +61,28 @@ export class ErrorBoundary extends React.Component<
   render(): React.ReactNode {
     if (!this.state.hasError) {
       return this.props.children;
+    }
+
+    if (this.props.fallback !== undefined) {
+      return this.props.fallback;
+    }
+
+    if (this.props.variant === 'widget') {
+      return (
+        <div
+          dir="rtl"
+          className="rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-2"
+        >
+          <span>تعذّر تحميل هذه الأداة مؤقتاً — يمكنك إعادة المحاولة.</span>
+          <button
+            type="button"
+            onClick={this.handleRetry}
+            className="px-2.5 py-1 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold shrink-0 cursor-pointer"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      );
     }
 
     return (

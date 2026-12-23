@@ -193,15 +193,17 @@ export function AboutPage({ language, onBackHome }: AboutPageProps) {
       <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-4 flex justify-center">
-            <img
-              src={SITE_CONFIG.creatorPortraitPath}
-              alt={t.aboutCreatorTitle}
-              referrerPolicy="no-referrer"
-              onError={(e) => {
-                e.currentTarget.style.display = 'none';
-              }}
-              className="w-48 h-48 sm:w-56 sm:h-56 object-cover portrait-vignette-mask"
-            />
+            <div className="w-44 sm:w-52 aspect-[4/5] rounded-2xl overflow-hidden border-2 border-slate-200 dark:border-slate-700 bg-white shadow-lg ring-1 ring-black/5 dark:ring-white/10">
+              <img
+                src={SITE_CONFIG.creatorPortraitPath}
+                alt={t.aboutCreatorTitle}
+                referrerPolicy="no-referrer"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                className="w-full h-full object-cover object-top"
+              />
+            </div>
           </div>
 
           <div className="md:col-span-8 space-y-3">
