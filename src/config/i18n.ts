@@ -343,7 +343,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: 'المقر: جامعة قسنطينة 3، كلية علوم الإعلام والاتصال والسمعي البصري، قسم الصحافة المكتوبة (الفوج الثالث - المجموعة الأولى)',
     footerPreparedBy: 'إعداد وإشراف الطالب: العمري قدوشي (Lamri Gadouchi) — سنة ثالثة ليسانس، السداسي الخامس 2026/2027',
     copyrightLine:
-      'جميع الحقوق محفوظة © 2026 - مدار برس | تأسس بتاريخ: 17 ديسمبر 2026 | المقر: جامعة قسنطينة 3، كلية علوم الإعلام والاتصال والسمعي البصري، قسم الصحافة المكتوبة (الفوج الثالث - المجموعة الأولى) | إعداد وإشراف الطالب: العمري قدوشي (Lamri Gadouchi) - سنة ثالثة ليسانس - السداسي الخامس 2026/2027',
+      'جميع الحقوق محفوظة © 2026 - مدار برس | تأسس بتاريخ: 17 ديسمبر 2026 | المقر: جامعة قسنطينة 3، كلية علوم الإعلام والاتصال والسمعي البصري، قسم الصحافة المكتوبة (الفوج الثالث - المجموعة الأولى) | إعداد وإشراف الطالب: العمري قدوشي (Lamri Gadouchi) بمشاركة الزميل: مهدي ينيس حيمر (Mehdi Yanis Himar) - سنة ثالثة ليسانس - السداسي الخامس 2026/2027',
     readingListEmptyTitle: 'قائمة القراءة فارغة حالياً',
     readingListEmptyDesc: 'احفظ المقالات والتقارير للعودة إليها لاحقاً أو طباعتها.',
     readingListClearAll: 'إفراغ القائمة',
@@ -603,7 +603,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: 'ⴰⵙⵖⵉⵎ: ⵜⴰⵙⴷⴰⵡⵉⵜ ⵏ ⵇⵙⵏⵟⵉⵏⴰ 3 (ⴰⴳⵔⴰⵡ 3 - ⴰⴼⵔⴰⴳ 1)',
     footerPreparedBy: 'ⴰⵙⵎⵓⵜⵜⴳ ⴷ ⵜⵎⵓⵖⵍⵉ: Lamri Gadouchi (ⵍⵄⵎⵔⵉ ⵇⴷⵓⵛⵉ)',
     copyrightLine:
-      'ⴰⴽⴽⵯ ⵉⵣⵔⴼⴰⵏ ⵃⴹⴰⵏ © 2026 - ⵎⴰⴷⴰⵔ ⴱⵔⵙ | 17 ⴷⵓⵊⴰⵏⴱⵉⵔ 2026 | ⵜⴰⵙⴷⴰⵡⵉⵜ ⵏ ⵇⵙⵏⵟⵉⵏⴰ 3, ⵜⴰⵖⵉⵡⴰⵏⵜ ⵏ ⵜⵓⵙⵙⵏⵉⵡⵉⵏ ⵏ ⵉⵙⴰⵍⵏ, ⴰⵎⵢⴰⵡⴰⴹ ⴷ ⵉⵎⵙⵍⵉ-ⵜⴰⵏⵏⴰⵢⵜ (ⴰⴳⵔⴰⵡ 3 - 1) | ⴰⵙⵎⵓⵜⵜⴳ ⴷ ⵜⵎⵓⵖⵍⵉ: Lamri Gadouchi - 2026/2027',
+      'ⴰⴽⴽⵯ ⵉⵣⵔⴼⴰⵏ ⵃⴹⴰⵏ © 2026 - ⵎⴰⴷⴰⵔ ⴱⵔⵙ | 17 ⴷⵓⵊⴰⵏⴱⵉⵔ 2026 | ⵜⴰⵙⴷⴰⵡⵉⵜ ⵏ ⵇⵙⵏⵟⵉⵏⴰ 3, ⵜⴰⵖⵉⵡⴰⵏⵜ ⵏ ⵜⵓⵙⵙⵏⵉⵡⵉⵏ ⵏ ⵉⵙⴰⵍⵏ, ⴰⵎⵢⴰⵡⴰⴹ ⴷ ⵉⵎⵙⵍⵉ-ⵜⴰⵏⵏⴰⵢⵜ (ⴰⴳⵔⴰⵡ 3 - 1) | ⴰⵙⵎⵓⵜⵜⴳ ⴷ ⵜⵎⵓⵖⵍⵉ: Lamri Gadouchi ⵙ ⵜⵡⵉⵙⵉ ⵏ ⵓⵎⴷⴰⴽⴽⵯⵍ: Mehdi Yanis Himar - 2026/2027',
     readingListEmptyTitle: 'ⵜⴰⵍⴳⴰⵎⵜ ⵏ ⵜⵖⵔⵉ ⵜⵓⵔⴰ ⵜⵅⵍⴰ',
     readingListEmptyDesc: 'ⵃⴹⵓ ⵉⵎⴰⴳⵔⴰⴷⵏ ⴰⴽⴽⵏ ⴰⴷ ⵜⵏ ⵜⵖⵔⴹ ⵜⵉⴽⵍⵜ ⵢⴰⴹⵏ.',
     readingListClearAll: 'ⵙⴼⴹ ⴽⵓⵍⵍⵓ',
@@ -839,7 +839,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: 'Asɣim: Tasdawit n Qsenṭina 3 (Agraw 3 - Afarag 1)',
     footerPreparedBy: 'Aheggi d uḍfar: Anelmad Lamri Gadouchi (2026/2027)',
     copyrightLine:
-      'Akk izerfan ḥerzen © 2026 - Madar Press | 17 Dujamber 2026 | Tasdawit n Qsenṭina 3, Taɣiwant n Tussniwin n Yisallen, Taywalt d Usliẓri (Agraw 3 - 1) | Aheggi d uḍfar: Lamri Gadouchi - 2026/2027',
+      'Akk izerfan ḥerzen © 2026 - Madar Press | 17 Dujamber 2026 | Tasdawit n Qsenṭina 3, Taɣiwant n Tussniwin n Yisallen, Taywalt d Usliẓri (Agraw 3 - 1) | Aheggi d uḍfar: Lamri Gadouchi s tallelt n umeddakel: Mehdi Yanis Himar - 2026/2027',
     readingListEmptyTitle: 'Tabdart n tɣuri d tilemt',
     readingListEmptyDesc: 'Kles imagraden akken ad ten-tɣreḍ ticki.',
     readingListClearAll: 'Sfeḍ akk',
@@ -1075,7 +1075,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: 'HQ: University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism (Group 3 - Subgroup 1)',
     footerPreparedBy: 'Prepared and Supervised by: Lamri Gadouchi — 3rd Year Bachelor (Licence), 5th Semester 2026/2027',
     copyrightLine:
-      'All Rights Reserved © 2026 - Madar Press | Founded: December 17, 2026 | Headquarters: University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism (Group 3 - Subgroup 1) | Prepared and Supervised by: Lamri Gadouchi - 3rd Year Bachelor (Licence), 5th Semester 2026/2027',
+      'All Rights Reserved © 2026 - Madar Press | Founded: December 17, 2026 | Headquarters: University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences, Department of Print Journalism (Group 3 - Subgroup 1) | Prepared and Supervised by: Lamri Gadouchi (العمري قدوشي), with colleague credit: Mehdi Yanis Himar (مهدي ينيس حيمر) - 3rd Year Bachelor (Licence), 5th Semester 2026/2027',
     readingListEmptyTitle: 'Your reading list is empty',
     readingListEmptyDesc: 'Save stories from any section to revisit or print later.',
     readingListClearAll: 'Clear All',
@@ -1335,7 +1335,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: 'Siège : Université Constantine 3, Faculté des Sciences de l’Information, de la Communication et de l’Audiovisuel, Département de Presse Écrite (Groupe 3 - Sous-groupe 1)',
     footerPreparedBy: 'Préparé et supervisé par : Lamri Gadouchi — Licence 3, Semestre 5 (2026/2027)',
     copyrightLine:
-      "Tous droits réservés © 2026 - Madar Press | Fondé le 17 décembre 2026 | Université Constantine 3, Faculté des Sciences de l'Information, de la Communication et de l'Audiovisuel, Département de Presse Écrite (Groupe 3 - Sous-groupe 1) | Préparé et supervisé par : Lamri Gadouchi - Licence 3, S5 2026/2027",
+      "Tous droits réservés © 2026 - Madar Press | Fondé le 17 décembre 2026 | Université Constantine 3, Faculté des Sciences de l'Information, de la Communication et de l'Audiovisuel, Département de Presse Écrite (Groupe 3 - Sous-groupe 1) | Préparé et supervisé par : Lamri Gadouchi (العمري قدوشي), avec la participation de notre collègue : Mehdi Yanis Himar (مهدي ينيس حيمر) - Licence 3, S5 2026/2027",
     readingListEmptyTitle: 'Votre liste de lecture est vide',
     readingListEmptyDesc: 'Enregistrez des articles pour les consulter plus tard.',
     readingListClearAll: 'Tout effacer',
@@ -1571,7 +1571,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: '总部：君士坦丁第三大学信息、传播与视听科学学院印刷新闻系（第3组第1小组）',
     footerPreparedBy: '统筹与监修：学生 Lamri Gadouchi（本科三年级，2026/2027）',
     copyrightLine:
-      '版权所有 © 2026 - 马达尔新闻 | 成立于 2026年12月17日 | 君士坦丁第三大学信息、传播与视听科学学院（第3组第1小组）| 制作与监修：Lamri Gadouchi - 2026/2027',
+      '版权所有 © 2026 - 马达尔新闻 | 成立于 2026年12月17日 | 君士坦丁第三大学信息、传播与视听科学学院（第3组第1小组）| 制作与监修：Lamri Gadouchi（العمري قدوشي），联合鸣谢同窗：Mehdi Yanis Himar（مهدي ينيس حيمر）- 2026/2027',
     readingListEmptyTitle: '阅读清单为空',
     readingListEmptyDesc: '点击任意文章上的收藏图标以便日后查阅。',
     readingListClearAll: '清空清单',
@@ -1807,7 +1807,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: 'Sede: Universidad de Constantina 3, Facultad de Ciencias de la Información, Comunicación y Audiovisual (Grupo 3 - Subgrupo 1)',
     footerPreparedBy: 'Preparado y supervisado por: Lamri Gadouchi — 3.º Grado, S5 (2026/2027)',
     copyrightLine:
-      'Todos los derechos reservados © 2026 - Madar Press | Fundado: 17 de diciembre de 2026 | Universidad de Constantina 3, Facultad de Ciencias de la Información, Comunicación y Audiovisual (Grupo 3 - Subgrupo 1) | Preparado y supervisado por: Lamri Gadouchi - 2026/2027',
+      'Todos los derechos reservados © 2026 - Madar Press | Fundado: 17 de diciembre de 2026 | Universidad de Constantina 3, Facultad de Ciencias de la Información, Comunicación y Audiovisual (Grupo 3 - Subgrupo 1) | Preparado y supervisado por: Lamri Gadouchi (العمري قدوشي), con crédito a su colega: Mehdi Yanis Himar (مهدي ينيس حيمر) - 2026/2027',
     readingListEmptyTitle: 'Lista de lectura vacía',
     readingListEmptyDesc: 'Guarda artículos para leerlos sin conexión más tarde.',
     readingListClearAll: 'Vaciar lista',
@@ -2043,7 +2043,7 @@ export const UI_TRANSLATIONS: Record<LanguageCode, UIStrings> = {
     footerHeadquarters: 'Merkez: Konstantin 3 Üniversitesi, Enformasyon, İletişim ve Görsel-İşitsel Bilimler Fakültesi, Yazılı Basın Bölümü (Grup 3 - Alt Grup 1)',
     footerPreparedBy: 'Hazırlayan ve Denetleyen Öğrenci: Lamri Gadouchi — 3. Sınıf Lisans, 5. Dönem 2026/2027',
     copyrightLine:
-      'Tüm Hakları Saklıdır © 2026 - Madar Press | Kuruluş: 17 Aralık 2026 | Merkez: Konstantin 3 Üniversitesi, Enformasyon, İletişim ve Görsel-İşitsel Bilimler Fakültesi, Yazılı Basın Bölümü (Grup 3 - Alt Grup 1) | Hazırlayan ve Denetleyen: Lamri Gadouchi - 2026/2027',
+      'Tüm Hakları Saklıdır © 2026 - Madar Press | Kuruluş: 17 Aralık 2026 | Merkez: Konstantin 3 Üniversitesi, Enformasyon, İletişim ve Görsel-İşitsel Bilimler Fakültesi, Yazılı Basın Bölümü (Grup 3 - Alt Grup 1) | Hazırlayan ve Denetleyen: Lamri Gadouchi (العمري قدوشي), çalışma arkadaşı katkısı: Mehdi Yanis Himar (مهدي ينيس حيمر) - 2026/2027',
     readingListEmptyTitle: 'Okuma listeniz şu anda boş',
     readingListEmptyDesc: 'Daha sonra okumak veya yazdırmak için makaleleri kaydedin.',
     readingListClearAll: 'Listeyi Temizle',

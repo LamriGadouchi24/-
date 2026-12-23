@@ -43,6 +43,11 @@ import {
   SeasonalErrorBoundary,
 } from './components/SeasonalCelebrationOverlay';
 import {
+  fetchUserAccountFromSupabase,
+  isSupabaseConfigured,
+  supabase,
+} from './lib/supabase';
+import {
   safeGetHash,
   safeJsonFetch,
   safeSetHash,
@@ -241,6 +246,7 @@ export function App() {
     safeStorage.setItem('madar_font_scale', fontScale);
     const rootPx = fontScale === 'sm' ? '14.5px' : fontScale === 'lg' ? '18.25px' : '16px';
     document.documentElement.style.fontSize = rootPx;
+    document.documentElement.style.setProperty('--madar-font-scale', rootPx);
   }, [fontScale]);
 
   const refreshArticles = useCallback(() => {
@@ -340,23 +346,63 @@ export function App() {
     refreshArticles();
   }, [refreshArticles]);
 
-  // Verify token session on boot
+  // Sync real Supabase Auth sessions (handles Google OAuth redirects & Email OTP logins)
   useEffect(() => {
-    if (!token) return;
-    safeJsonFetch<{ user?: UserAccount }>('/api/auth/me', {
-      headers: { Authorization: `Bearer ${token}` },
-    }).then((res) => {
-      if (res.ok && res.data?.user) {
-        setUser(res.data.user);
-        safeStorage.setItem('madar_auth_user', JSON.stringify(res.data.user));
-      } else if (res.status === 401 || res.status === 403) {
-        setToken(null);
-        setUser(null);
-        safeStorage.removeItem('madar_auth_token');
-        safeStorage.removeItem('madar_auth_user');
+    if (!supabase || !isSupabaseConfigured) {
+      if (!token) return;
+      safeJsonFetch<{ user?: UserAccount }>('/api/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      }).then((res) => {
+        if (res.ok && res.data?.user) {
+          setUser(res.data.user);
+          safeStorage.setItem('madar_auth_user', JSON.stringify(res.data.user));
+        } else if (res.status === 401 || res.status === 403) {
+          setToken(null);
+          setUser(null);
+          safeStorage.removeItem('madar_auth_token');
+          safeStorage.removeItem('madar_auth_user');
+        }
+      });
+      return;
+    }
+
+    let mounted = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!mounted) return;
+      if (data.session?.user) {
+        const acc = await fetchUserAccountFromSupabase(data.session.user);
+        if (!mounted) return;
+        setUser(acc);
+        setToken(data.session.access_token);
+        safeStorage.setItem('madar_auth_user', JSON.stringify(acc));
+        safeStorage.setItem('madar_auth_token', data.session.access_token);
       }
     });
-  }, [token]);
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        if (!mounted) return;
+        if (event === 'SIGNED_OUT' || !session?.user) {
+          setUser(null);
+          setToken(null);
+          safeStorage.removeItem('madar_auth_user');
+          safeStorage.removeItem('madar_auth_token');
+          return;
+        }
+        const acc = await fetchUserAccountFromSupabase(session.user);
+        if (!mounted) return;
+        setUser(acc);
+        setToken(session.access_token);
+        safeStorage.setItem('madar_auth_user', JSON.stringify(acc));
+        safeStorage.setItem('madar_auth_token', session.access_token);
+      }
+    );
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   const navigate = useCallback((nextPage: RoutePage) => {
     setRoute(nextPage);
@@ -497,6 +543,9 @@ export function App() {
   };
 
   const handleLogout = () => {
+    if (supabase && isSupabaseConfigured) {
+      supabase.auth.signOut().catch(() => {});
+    }
     setUser(null);
     setToken(null);
     safeStorage.removeItem('madar_auth_user');
@@ -737,13 +786,16 @@ export function App() {
         />
       </ErrorBoundary>
 
-      <AuthModal
-        open={authModalOpen}
-        initialMode={authModalMode}
-        onClose={() => setAuthModalOpen(false)}
-        language={language}
-        onAuthenticated={handleAuthenticated}
-      />
+      <ErrorBoundary variant="widget" fallback={null}>
+        <AuthModal
+          open={authModalOpen}
+          initialMode={authModalMode}
+          onClose={() => setAuthModalOpen(false)}
+          language={language}
+          onAuthenticated={handleAuthenticated}
+          onNotify={notify}
+        />
+      </ErrorBoundary>
 
       {!hideChromeForFocus && !aiChatOpen && (
         <ErrorBoundary variant="widget" fallback={null}>

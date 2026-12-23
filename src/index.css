@@ -9,10 +9,41 @@
   --font-chinese: "Noto Sans SC", system-ui, -apple-system, sans-serif;
 }
 
+:root {
+  --madar-bg: #f8fafc;
+  --madar-surface: #ffffff;
+  --madar-surface-elevated: #f1f5f9;
+  --madar-border: #e2e8f0;
+  --madar-glass: rgba(255, 255, 255, 0.82);
+  --madar-accent: #1d4ed8;
+  --madar-accent-hover: #0284c7;
+  --madar-text: #0f172a;
+  --madar-text-muted: #475569;
+  --madar-font-scale: 16px;
+}
+
+.dark {
+  --madar-bg: #020617;
+  --madar-surface: #0f172a;
+  --madar-surface-elevated: #1e293b;
+  --madar-border: #1e293b;
+  --madar-glass: rgba(15, 23, 42, 0.82);
+  --madar-accent: #38bdf8;
+  --madar-accent-hover: #0ea5e9;
+  --madar-text: #f1f5f9;
+  --madar-text-muted: #94a3b8;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    background-color: var(--madar-bg);
+    color: var(--madar-text);
+  }
+
+  .dark body {
+    letter-spacing: 0.005em;
   }
 
   h1,
@@ -20,6 +51,7 @@
   h3,
   .font-editorial {
     font-family: var(--font-editorial);
+    text-wrap: balance;
   }
 
   :focus-visible {
@@ -211,13 +243,29 @@
   animation: seasonal-progress 8s linear both;
 }
 
+@keyframes auth-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.auth-panel-enter {
+  animation: auth-panel-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ticker-track-rtl,
   .ticker-track-ltr,
   .orb-orbital-ring,
   .orb-ambient-pulse,
   .seasonal-fade-in,
-  .seasonal-progress-bar {
+  .seasonal-progress-bar,
+  .auth-panel-enter {
     animation: none;
   }
   html {

@@ -669,7 +669,10 @@ export function EditorialStudioPage({
         </button>
 
         <span className="text-xs font-bold px-3 py-1 bg-slate-900 text-sky-400 border border-slate-700">
-          {user.name} · {ext.roleLabels[user.role]}
+          {user.name} ·{' '}
+          {user.role === 'pending_contributor'
+            ? ext.roleLabels.contributor
+            : ext.roleLabels[user.role]}
         </span>
       </div>
 

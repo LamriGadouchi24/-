@@ -40,7 +40,12 @@ export type LanguageCode =
   | 'es'
   | 'tr';
 
-export type UserRole = 'reader' | 'contributor' | 'editor' | 'admin';
+export type UserRole =
+  | 'reader'
+  | 'pending_contributor'
+  | 'contributor'
+  | 'editor'
+  | 'admin';
 export type ArticleStatus = 'draft' | 'under_review' | 'published';
 export type ReadingComfortTheme = 'light' | 'dark' | 'sepia';
 export type LineSpacingMode = 'compact' | 'normal' | 'relaxed';
@@ -154,6 +159,9 @@ export interface UserAccount {
   email: string;
   role: UserRole;
   titleOrAffiliation: string;
+  phone?: string;
+  deskInterest?: string;
+  verifiedAt?: string;
 }
 
 export interface SiteOverrides {
