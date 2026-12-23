@@ -66,7 +66,8 @@ export type RoutePage =
   | { type: 'publish' }
   | { type: 'studio' }
   | { type: 'live_app' }
-  | { type: 'cinema' };
+  | { type: 'cinema' }
+  | { type: 'account' };
 
 export type ParagraphSegment =
   | { type: 'text'; text: string }
@@ -153,14 +154,34 @@ export interface Article {
   translations?: Partial<Record<Exclude<LanguageCode, 'ar'>, LocalizedArticleTranslation>>;
 }
 
+export interface UserNotificationPreferences {
+  breakingNews: boolean;
+  weeklyDigest: boolean;
+  contributorReplies: boolean;
+  emailNotifications: boolean;
+}
+
 export interface UserAccount {
   id: string;
   name: string;
+  firstName?: string;
+  middleName?: string;
+  lastName?: string;
+  displayName?: string;
+  username?: string;
   email: string;
   role: UserRole;
   titleOrAffiliation: string;
   phone?: string;
   deskInterest?: string;
+  bio?: string;
+  wilaya?: string;
+  avatarUrl?: string;
+  preferredLanguage?: LanguageCode;
+  profileVisibility?: 'public' | 'private';
+  preferences?: UserNotificationPreferences;
+  accountStatus?: 'active' | 'deactivated' | 'deletion_requested';
+  deactivatedAt?: string;
   verifiedAt?: string;
 }
 

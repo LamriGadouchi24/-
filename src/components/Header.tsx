@@ -39,6 +39,7 @@ import {
   UserAccount,
 } from '../types/news';
 import { EmblemsBar } from './EmblemsBar';
+import { getInitials } from '../lib/identity';
 import { LogoMark } from './LogoMark';
 import { TripleCalendarBar } from './TripleCalendarBar';
 
@@ -319,9 +320,19 @@ export function Header({
                   aria-haspopup="menu"
                   className="inline-flex items-center gap-1.5 px-2 py-1 border border-slate-700 hover:border-sky-400 text-slate-100 transition-colors cursor-pointer"
                 >
-                  <UserCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                  {user.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.displayName || user.name}
+                      className="w-4 h-4 rounded-full object-cover shrink-0 border border-slate-500"
+                    />
+                  ) : (
+                    <span className="w-4 h-4 rounded-full bg-sky-600 text-white text-[9px] font-black flex items-center justify-center shrink-0">
+                      {getInitials(user.displayName || user.name)}
+                    </span>
+                  )}
                   <span className="hidden md:inline max-w-[110px] truncate font-semibold">
-                    {user.name}
+                    {user.displayName || user.name}
                   </span>
                   <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
                 </button>
@@ -329,31 +340,48 @@ export function Header({
                 {profileMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute top-full end-0 mt-1.5 w-60 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden z-50"
+                    className="absolute top-full end-0 mt-1.5 w-64 rounded-xl bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xl overflow-hidden z-50"
                   >
-                    <div className="px-3.5 py-3 border-b border-slate-100 dark:border-slate-800 space-y-0.5">
-                      <p className="text-xs font-bold truncate">{user.name}</p>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate" dir="ltr">
-                        {user.email}
-                      </p>
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] font-bold text-blue-700 dark:text-sky-400">
-                        <span>
-                          {user.role === 'pending_contributor'
-                            ? authCopy.profileMenu.rolePending
-                            : ext.roleLabels[
-                                user.role === 'admin' || user.role === 'editor' || user.role === 'contributor'
-                                  ? user.role
-                                  : 'reader'
-                              ]}
+                    <div className="px-3.5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
+                      {user.avatarUrl ? (
+                        <img
+                          src={user.avatarUrl}
+                          alt={user.displayName || user.name}
+                          className="w-9 h-9 rounded-xl object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                        />
+                      ) : (
+                        <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-600 to-blue-800 text-white text-xs font-black flex items-center justify-center shrink-0">
+                          {getInitials(user.displayName || user.name)}
                         </span>
-                        {user.deskInterest && user.deskInterest in authCopy.desks && (
-                          <>
-                            <span className="text-slate-300 dark:text-slate-600">·</span>
-                            <span className="text-slate-600 dark:text-slate-300">
-                              {authCopy.desks[user.deskInterest as EditorialDeskId]}
-                            </span>
-                          </>
+                      )}
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-xs font-bold truncate">
+                          {user.displayName || user.name}
+                        </p>
+                        {user.username && (
+                          <p className="text-[11px] font-mono text-slate-600 dark:text-slate-300 truncate" dir="ltr">
+                            @{user.username}
+                          </p>
                         )}
+                        <div className="flex flex-wrap items-center gap-1 text-[10px] font-bold text-blue-700 dark:text-sky-400">
+                          <span>
+                            {user.role === 'pending_contributor'
+                              ? authCopy.profileMenu.rolePending
+                              : ext.roleLabels[
+                                  user.role === 'admin' || user.role === 'editor' || user.role === 'contributor'
+                                    ? user.role
+                                    : 'reader'
+                                ]}
+                          </span>
+                          {user.deskInterest && user.deskInterest in authCopy.desks && (
+                            <>
+                              <span className="text-slate-300 dark:text-slate-600">•</span>
+                              <span className="text-slate-600 dark:text-slate-300">
+                                {authCopy.desks[user.deskInterest as EditorialDeskId]}
+                              </span>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -363,7 +391,7 @@ export function Header({
                         role="menuitem"
                         onClick={() => {
                           setProfileMenuOpen(false);
-                          navigateAndClose({ type: 'for_you' });
+                          navigateAndClose({ type: 'account' });
                         }}
                         className="w-full px-3.5 py-2 text-start flex items-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                       >

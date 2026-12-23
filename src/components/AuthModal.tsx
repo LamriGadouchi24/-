@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  AtSign,
   BookOpen,
   CheckCircle2,
   Eye,
@@ -12,11 +13,21 @@ import {
   MailCheck,
   Phone,
   ShieldCheck,
+  Wand2,
   X,
+  XCircle,
 } from 'lucide-react';
 import { AUTH_COPY, EditorialDeskId } from '../config/authCopy';
+import { IDENTITY_AUTH_COPY } from '../config/identityCopy';
 import { SITE_CONFIG } from '../config/site';
 import {
+  buildDisplayName,
+  cleanUsernameInput,
+  suggestUsername,
+  validateUsernameFormat,
+} from '../lib/identity';
+import {
+  checkUsernameAvailability,
   fetchUserAccountFromSupabase,
   formatAlgerianE164,
   isEmailUnverifiedError,
@@ -25,10 +36,13 @@ import {
   isValidAlgerianMobile,
   mapAuthError,
   normalizeAlgerianMobileDigits,
+  reactivateOwnAccount,
+  resolveLoginEmail,
   saveProfileDetails,
   supabase,
 } from '../lib/supabase';
 import { LanguageCode, UserAccount } from '../types/news';
+import { HumanVerificationWidget } from './HumanVerificationWidget';
 import { LogoMark } from './LogoMark';
 
 type AuthViewMode = 'login' | 'register' | 'verify_otp' | 'forgot';
@@ -94,13 +108,27 @@ export function AuthModal({
   onNotify,
 }: AuthModalProps) {
   const copy = AUTH_COPY[language] || AUTH_COPY.ar;
+  const idCopy = IDENTITY_AUTH_COPY[language] || IDENTITY_AUTH_COPY.ar;
   const isRtl = language === 'ar';
 
   const [mode, setMode] = useState<AuthViewMode>(initialMode);
   const [highlightIndex, setHighlightIndex] = useState(0);
 
-  // Core credentials
-  const [fullName, setFullName] = useState('');
+  // Structured Name & Global Username
+  const [firstName, setFirstName] = useState('');
+  const [middleName, setMiddleName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
+  const [usernameTouched, setUsernameTouched] = useState(false);
+  const [usernameStatus, setUsernameStatus] = useState<
+    'idle' | 'checking' | 'available' | 'taken' | 'valid_local' | 'invalid'
+  >('idle');
+  const [usernameErrorKey, setUsernameErrorKey] = useState<
+    keyof typeof idCopy.usernameErrors | null
+  >(null);
+
+  // Multi-identity Login & Email/Password
+  const [loginIdentifier, setLoginIdentifier] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -114,6 +142,10 @@ export function AuthModal({
   const [deskInterest, setDeskInterest] = useState<EditorialDeskId>('national');
   const [requestedRole, setRequestedRole] = useState<'reader' | 'pending_contributor'>('reader');
   const [affiliation, setAffiliation] = useState('');
+
+  // Human Verification (Turnstile / reCAPTCHA / accessible fallback)
+  const [humanVerified, setHumanVerified] = useState(false);
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
 
   // OTP state (7 discrete inputs)
   const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '', '']);
@@ -129,13 +161,11 @@ export function AuthModal({
   const [oauthLoading, setOauthLoading] = useState(false);
 
   const passwordScore = useMemo(() => evaluatePasswordStrength(password), [password]);
+  const strengthBarColors = ['bg-red-500', 'bg-amber-500', 'bg-sky-500', 'bg-emerald-500'];
 
-  const strengthBarColors = [
-    'bg-red-500',
-    'bg-amber-500',
-    'bg-sky-500',
-    'bg-emerald-500',
-  ];
+  const handleHumanChange = useCallback((verified: boolean) => {
+    setHumanVerified(verified);
+  }, []);
 
   // Sync mode when modal opens
   useEffect(() => {
@@ -144,6 +174,8 @@ export function AuthModal({
       setError('');
       setInfoMsg('');
       setSmsNotice('');
+      setHumanVerified(false);
+      setCaptchaResetKey((k) => k + 1);
     }
   }, [open, initialMode]);
 
@@ -174,6 +206,50 @@ export function AuthModal({
     }
   }, [open, mode]);
 
+  // Auto-suggest username from email prefix or name until user edits manually
+  useEffect(() => {
+    if (mode !== 'register' || usernameTouched) return;
+    if (email.includes('@') || (firstName.trim() && lastName.trim())) {
+      const next = suggestUsername({ email, firstName, lastName });
+      setUsername(next);
+    }
+  }, [email, firstName, lastName, usernameTouched, mode]);
+
+  // Live username format validation + uniqueness check (debounced 320ms)
+  useEffect(() => {
+    if (mode !== 'register') return;
+    if (!username.trim()) {
+      setUsernameStatus('idle');
+      setUsernameErrorKey(null);
+      return;
+    }
+
+    const fmt = validateUsernameFormat(username);
+    if (!fmt.valid) {
+      setUsernameStatus('invalid');
+      setUsernameErrorKey(fmt.reason);
+      return;
+    }
+
+    setUsernameErrorKey(null);
+    setUsernameStatus('checking');
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      const res = await checkUsernameAvailability(fmt.normalized);
+      if (!active) return;
+      if (!res.remoteChecked) {
+        setUsernameStatus('valid_local');
+      } else {
+        setUsernameStatus(res.available ? 'available' : 'taken');
+      }
+    }, 320);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [username, mode]);
+
   if (!open) return null;
 
   const clearFeedback = () => {
@@ -185,6 +261,21 @@ export function AuthModal({
   const switchMode = (next: AuthViewMode) => {
     clearFeedback();
     setMode(next);
+    if (next === 'register' || next === 'forgot') {
+      setHumanVerified(false);
+      setCaptchaResetKey((k) => k + 1);
+    }
+  };
+
+  const handleAutoGenerateUsername = () => {
+    setUsernameTouched(true);
+    const next = suggestUsername({
+      email,
+      firstName,
+      lastName,
+      addSuffix: true,
+    });
+    setUsername(next);
   };
 
   const handleGoogleSignIn = async () => {
@@ -222,15 +313,22 @@ export function AuthModal({
 
     setLoading(true);
     try {
+      const resolvedEmail = await resolveLoginEmail(loginIdentifier);
+      if (!resolvedEmail) {
+        setError(idCopy.loginIdentifierNotFound);
+        return;
+      }
+
       const { data, error: signInErr } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: resolvedEmail,
         password,
       });
 
       if (signInErr) {
         if (isEmailUnverifiedError(signInErr.message)) {
+          setEmail(resolvedEmail);
           setOtpChannel('email');
-          setOtpTarget(email.trim());
+          setOtpTarget(resolvedEmail);
           setOtpDigits(['', '', '', '', '', '', '']);
           setMode('verify_otp');
           setInfoMsg(mapAuthError(signInErr.message, language));
@@ -242,9 +340,15 @@ export function AuthModal({
       }
 
       if (data.user && data.session) {
-        const account = await fetchUserAccountFromSupabase(data.user);
+        let account = await fetchUserAccountFromSupabase(data.user);
+        if (account.accountStatus === 'deactivated') {
+          await reactivateOwnAccount();
+          account = { ...account, accountStatus: 'active', deactivatedAt: undefined };
+          onNotify?.(idCopy.reactivatedNotice);
+        } else {
+          onNotify?.(copy.signedInToast);
+        }
         onAuthenticated(account, data.session.access_token);
-        onNotify?.(copy.signedInToast);
         onClose();
       }
     } catch {
@@ -257,6 +361,23 @@ export function AuthModal({
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     clearFeedback();
+
+    // Validate username strictly
+    const fmt = validateUsernameFormat(username);
+    if (!fmt.valid) {
+      setError(idCopy.usernameErrors[fmt.reason]);
+      return;
+    }
+    if (usernameStatus === 'taken') {
+      setError(idCopy.usernameTaken);
+      return;
+    }
+
+    // Validate human verification check
+    if (!humanVerified) {
+      setError(idCopy.humanVerifyRequired);
+      return;
+    }
 
     // Validate optional Algerian mobile number if entered or SMS OTP toggled
     const cleanedPhoneDigits = normalizeAlgerianMobileDigits(phoneLocal);
@@ -274,6 +395,8 @@ export function AuthModal({
       return;
     }
 
+    const displayName = buildDisplayName(firstName, middleName, lastName, fmt.normalized);
+
     setLoading(true);
     try {
       // Optional SMS OTP attempt when user explicitly toggles SMS verification
@@ -285,7 +408,6 @@ export function AuthModal({
           if (isSmsProviderUnconfiguredError(smsErr.message)) {
             setSmsNotice(copy.smsFallbackNotice);
             setUseSmsOtp(false);
-            // Fall through smoothly to Email OTP signup!
           } else {
             setError(mapAuthError(smsErr.message, language));
             return;
@@ -307,7 +429,12 @@ export function AuthModal({
         options: {
           emailRedirectTo: window.location.origin,
           data: {
-            full_name: fullName.trim(),
+            first_name: firstName.trim(),
+            middle_name: middleName.trim(),
+            last_name: lastName.trim(),
+            display_name: displayName,
+            full_name: displayName,
+            username: fmt.normalized,
             phone: formattedPhone || undefined,
             desk_interest: deskInterest,
             requested_role: requestedRole, // Strictly 'reader' or 'pending_contributor'
@@ -321,12 +448,15 @@ export function AuthModal({
         return;
       }
 
-      // If email confirmation is turned off and session arrives immediately
       if (data.session && data.user) {
         await saveProfileDetails({
           userId: data.user.id,
           email: data.user.email || email.trim(),
-          fullName: fullName.trim(),
+          firstName: firstName.trim(),
+          middleName: middleName.trim(),
+          lastName: lastName.trim(),
+          displayName,
+          username: fmt.normalized,
           phone: formattedPhone,
           deskInterest,
           affiliation: affiliation.trim(),
@@ -339,7 +469,6 @@ export function AuthModal({
         return;
       }
 
-      // Standard live Supabase Email OTP verification flow
       setOtpChannel('email');
       setOtpTarget(email.trim());
       setOtpDigits(['', '', '', '', '', '', '']);
@@ -439,10 +568,16 @@ export function AuthModal({
         const formattedPhone = isValidAlgerianMobile(phoneLocal)
           ? formatAlgerianE164(phoneLocal)
           : null;
+        const fmt = validateUsernameFormat(username);
+        const displayName = buildDisplayName(firstName, middleName, lastName);
         await saveProfileDetails({
           userId: data.user.id,
           email: data.user.email || email.trim(),
-          fullName: fullName.trim() || undefined,
+          firstName: firstName.trim() || undefined,
+          middleName: middleName.trim() || undefined,
+          lastName: lastName.trim() || undefined,
+          displayName: displayName || undefined,
+          username: fmt.valid ? fmt.normalized : undefined,
           phone: formattedPhone,
           deskInterest,
           affiliation: affiliation.trim() || undefined,
@@ -500,6 +635,10 @@ export function AuthModal({
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     clearFeedback();
+    if (!humanVerified) {
+      setError(idCopy.humanVerifyRequired);
+      return;
+    }
     if (!supabase || !isSupabaseConfigured) {
       setError(copy.supabaseMissingBody);
       return;
@@ -545,7 +684,7 @@ export function AuthModal({
           <X className="w-4 h-4" />
         </button>
 
-        {/* Left Editorial Newsroom Visual Panel (Desktop Split-Screen) */}
+        {/* Left Editorial Newsroom Visual Panel */}
         <aside className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-8 bg-slate-950 text-white overflow-hidden">
           <div
             aria-hidden="true"
@@ -570,7 +709,6 @@ export function AuthModal({
             </div>
           </div>
 
-          {/* Rotating Newsroom Value Highlight */}
           <div className="relative z-10 space-y-5 my-8">
             <div className="min-h-[108px] space-y-2 transition-opacity duration-300">
               <h3 className="text-xl font-bold leading-snug text-white text-balance">
@@ -597,7 +735,6 @@ export function AuthModal({
             </div>
           </div>
 
-          {/* Algerian & Amazigh Upright Yaz Emblem Accents */}
           <div className="relative z-10 pt-5 border-t border-white/10 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <img
@@ -635,7 +772,6 @@ export function AuthModal({
             </span>
           </div>
 
-          {/* Unconfigured Supabase Diagnostic Banner */}
           {!isSupabaseConfigured && (
             <div className="rounded-xl border border-amber-300/80 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/40 p-3.5 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
@@ -646,7 +782,6 @@ export function AuthModal({
             </div>
           )}
 
-          {/* Segmented Mode Tabs (Sign In / Create Account) */}
           {(mode === 'login' || mode === 'register') && (
             <div className="grid grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 max-w-sm">
               <button
@@ -674,7 +809,6 @@ export function AuthModal({
             </div>
           )}
 
-          {/* View Headings */}
           <div className="space-y-1.5 pe-6">
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug text-balance">
               {mode === 'login'
@@ -696,7 +830,6 @@ export function AuthModal({
             </p>
           </div>
 
-          {/* Info / Success / SMS Fallback / Error Notices */}
           {infoMsg && (
             <div className="rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
@@ -718,7 +851,6 @@ export function AuthModal({
             </div>
           )}
 
-          {/* Google OAuth Button (Login & Register views) */}
           {(mode === 'login' || mode === 'register') && (
             <div className="space-y-4">
               <button
@@ -743,22 +875,22 @@ export function AuthModal({
             </div>
           )}
 
-          {/* SIGN IN FORM */}
+          {/* SIGN IN FORM (Multi-Identity: Email, @username, or Algerian Phone +213) */}
           {mode === 'login' && (
             <form onSubmit={handleSignIn} className="space-y-4 auth-panel-enter">
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {copy.emailLabel}
+                  {idCopy.loginIdentifierLabel}
                 </label>
                 <input
-                  type="email"
+                  type="text"
                   required
-                  autoComplete="email"
+                  autoComplete="username"
                   dir="ltr"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={copy.emailPlaceholder}
-                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 transition-shadow"
+                  value={loginIdentifier}
+                  onChange={(e) => setLoginIdentifier(e.target.value)}
+                  placeholder={idCopy.loginIdentifierPlaceholder}
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
                 />
               </div>
 
@@ -785,7 +917,7 @@ export function AuthModal({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full min-h-[44px] px-3.5 pe-11 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20 transition-shadow"
+                    className="w-full min-h-[44px] px-3.5 pe-11 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
                   />
                   <button
                     type="button"
@@ -822,7 +954,7 @@ export function AuthModal({
           {/* CREATE ACCOUNT FORM */}
           {mode === 'register' && (
             <form onSubmit={handleRegister} className="space-y-4 auth-panel-enter">
-              {/* Role Onboarding (Strictly safe: reader or pending_contributor) */}
+              {/* Role Onboarding */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {copy.roleLabel}
@@ -869,21 +1001,66 @@ export function AuthModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                    {copy.fullNameLabel}
+              {/* Structured Full Name Fields (First / Middle Optional / Last) */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                    {idCopy.firstNameLabel}
                   </label>
                   <input
                     type="text"
                     required
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder={copy.fullNamePlaceholder}
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder={idCopy.firstNamePlaceholder}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                    {idCopy.middleNameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    value={middleName}
+                    onChange={(e) => setMiddleName(e.target.value)}
+                    placeholder={idCopy.middleNamePlaceholder}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+                    {idCopy.lastNameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder={idCopy.lastNamePlaceholder}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
+                  />
+                </div>
+              </div>
+
+              {/* Email + Editorial Desk */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                    {copy.emailLabel}
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    dir="ltr"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={copy.emailPlaceholder}
                     className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
                   />
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                     {copy.deskLabel}
                   </label>
@@ -901,22 +1078,84 @@ export function AuthModal({
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                  {copy.emailLabel}
-                </label>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
+              {/* Global Username (@username) with Live Uniqueness Check + Auto-Generate */}
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    {idCopy.usernameLabel}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleAutoGenerateUsername}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-700 dark:text-sky-400 hover:underline cursor-pointer"
+                  >
+                    <Wand2 className="w-3 h-3" />
+                    <span>{idCopy.usernameAutoBtn}</span>
+                  </button>
+                </div>
+                <div
                   dir="ltr"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={copy.emailPlaceholder}
-                  className="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
-                />
+                  className="flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus-within:border-sky-600 focus-within:ring-2 focus-within:ring-sky-600/20 overflow-hidden"
+                >
+                  <span className="px-3 py-2.5 bg-slate-50 dark:bg-slate-800/80 border-r border-slate-200 dark:border-slate-700 text-slate-500">
+                    <AtSign className="w-4 h-4" />
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    value={username}
+                    onChange={(e) => {
+                      setUsernameTouched(true);
+                      setUsername(cleanUsernameInput(e.target.value));
+                    }}
+                    placeholder={idCopy.usernamePlaceholder}
+                    className="flex-1 min-h-[42px] px-3 py-2 bg-transparent text-sm text-slate-900 dark:text-slate-100 focus:outline-none"
+                  />
+                  <div className="px-3 shrink-0 flex items-center">
+                    {usernameStatus === 'checking' && (
+                      <Loader2 className="w-4 h-4 animate-spin text-sky-500" />
+                    )}
+                    {(usernameStatus === 'available' || usernameStatus === 'valid_local') && (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    )}
+                    {(usernameStatus === 'taken' || usernameStatus === 'invalid') && (
+                      <XCircle className="w-4 h-4 text-red-500" />
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {idCopy.usernameRuleHint}
+                  </span>
+                  {usernameStatus === 'checking' && (
+                    <span className="font-semibold text-sky-600 dark:text-sky-400">
+                      {idCopy.usernameChecking}
+                    </span>
+                  )}
+                  {usernameStatus === 'available' && (
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">
+                      ✓ {idCopy.usernameAvailable}
+                    </span>
+                  )}
+                  {usernameStatus === 'valid_local' && (
+                    <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                      ✓ {idCopy.usernameFormatOk}
+                    </span>
+                  )}
+                  {usernameStatus === 'taken' && (
+                    <span className="font-bold text-red-600 dark:text-red-400">
+                      ✕ {idCopy.usernameTaken}
+                    </span>
+                  )}
+                  {usernameStatus === 'invalid' && usernameErrorKey && (
+                    <span className="font-semibold text-red-600 dark:text-red-400">
+                      {idCopy.usernameErrors[usernameErrorKey]}
+                    </span>
+                  )}
+                </div>
               </div>
 
+              {/* Password + Strength Meter */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {copy.passwordLabel}
@@ -1009,7 +1248,7 @@ export function AuthModal({
                 </label>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
                   {copy.affiliationLabel}
                 </label>
@@ -1022,9 +1261,17 @@ export function AuthModal({
                 />
               </div>
 
+              {/* 2027 Human Verification (Anti-Bot) */}
+              <HumanVerificationWidget
+                language={language}
+                verified={humanVerified}
+                onChange={handleHumanChange}
+                resetKey={captchaResetKey}
+              />
+
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || usernameStatus === 'taken'}
                 className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-600 dark:bg-sky-600 dark:hover:bg-sky-500 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
               >
                 {loading && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -1043,7 +1290,7 @@ export function AuthModal({
             </form>
           )}
 
-          {/* 6-DIGIT EMAIL / SMS OTP VERIFICATION VIEW */}
+          {/* 7-DIGIT EMAIL / SMS OTP VERIFICATION VIEW */}
           {mode === 'verify_otp' && (
             <form onSubmit={handleVerifyOtp} className="space-y-5 auth-panel-enter">
               <div className="rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3">
@@ -1132,6 +1379,13 @@ export function AuthModal({
                   className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
                 />
               </div>
+
+              <HumanVerificationWidget
+                language={language}
+                verified={humanVerified}
+                onChange={handleHumanChange}
+                resetKey={captchaResetKey}
+              />
 
               <button
                 type="submit"

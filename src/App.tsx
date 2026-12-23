@@ -14,6 +14,7 @@ import {
   UserAccount,
 } from './types/news';
 import { AboutPage } from './components/AboutPage';
+import { AccountCenterPage } from './components/AccountCenterPage';
 import { AdvertisingPage } from './components/AdvertisingPage';
 import { AiAssistantDrawer } from './components/AiAssistantDrawer';
 import { ArticlePage } from './components/ArticlePage';
@@ -105,6 +106,7 @@ function parseHashToRoute(hash: string): RoutePage {
   if (kind === 'publish') return { type: 'publish' };
   if (kind === 'live_app') return { type: 'live_app' };
   if (kind === 'cinema') return { type: 'cinema' };
+  if (kind === 'account') return { type: 'account' };
   return { type: 'home' };
 }
 
@@ -535,6 +537,16 @@ export function App() {
     });
   }, []);
 
+  const handleClearReadHistory = useCallback(() => {
+    setReadProgress({});
+    safeStorage.setItem('madar_read_progress', '{}');
+  }, []);
+
+  const handleUpdateUser = useCallback((updated: UserAccount) => {
+    setUser(updated);
+    safeStorage.setItem('madar_auth_user', JSON.stringify(updated));
+  }, []);
+
   const handleAuthenticated = (acc: UserAccount, authToken: string) => {
     setUser(acc);
     setToken(authToken);
@@ -550,7 +562,7 @@ export function App() {
     setToken(null);
     safeStorage.removeItem('madar_auth_user');
     safeStorage.removeItem('madar_auth_token');
-    if (route.type === 'publish' || route.type === 'studio') {
+    if (route.type === 'publish' || route.type === 'studio' || route.type === 'account') {
       navigate({ type: 'home' });
     }
   };
@@ -721,6 +733,28 @@ export function App() {
             language={language}
             onBackHome={() => navigate({ type: 'home' })}
           />
+        ) : route.type === 'account' ? (
+          <ErrorBoundary variant="widget">
+            <AccountCenterPage
+              language={language}
+              user={user}
+              articles={allArticles}
+              savedIds={savedIds}
+              readProgress={readProgress}
+              fontScale={fontScale}
+              comfortTheme={comfortTheme}
+              onChangeLanguage={handleLanguageChange}
+              onChangeFontScale={setFontScale}
+              onChangeComfortTheme={setComfortTheme}
+              onToggleSave={toggleSave}
+              onClearReadHistory={handleClearReadHistory}
+              onUpdateUser={handleUpdateUser}
+              onLogout={handleLogout}
+              onOpenAuth={openAuth}
+              onNavigate={navigate}
+              onNotify={notify}
+            />
+          </ErrorBoundary>
         ) : route.type === 'publish' ? (
           <PublishArticlePage
             language={language}
