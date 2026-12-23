@@ -90,6 +90,7 @@ interface AccountCenterPageProps {
   onClearReadHistory: () => void;
   onUpdateUser: (updated: UserAccount) => void;
   onLogout: () => void;
+  onLocalSignOut?: () => void;
   onOpenAuth: (mode?: 'login' | 'register') => void;
   onNavigate: (page: RoutePage) => void;
   onNotify: (msg: string) => void;
@@ -110,6 +111,7 @@ export function AccountCenterPage({
   onClearReadHistory,
   onUpdateUser,
   onLogout,
+  onLocalSignOut,
   onOpenAuth,
   onNavigate,
   onNotify,
@@ -491,7 +493,14 @@ export function AccountCenterPage({
       return;
     }
     setSecurityBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(user.email);
+    try {
+      window.sessionStorage.setItem('madar_expect_recovery', '1');
+    } catch {
+      // ignore storage errors
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(user.email, {
+      redirectTo: `${window.location.origin}/?recovery=1`,
+    });
     setSecurityBusy(false);
     if (error) {
       setSecurityNotice({ kind: 'err', text: error.message });
@@ -625,12 +634,27 @@ export function AccountCenterPage({
 
     setDeleteModalOpen(false);
     setDeleteConfirmInput('');
-    if (res.deleted) {
+    if (res.authUserDeleted) {
+      if (supabase && isSupabaseConfigured) {
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      }
       onNotify(copy.danger.deleteSuccess);
-      onLogout();
+      if (onLocalSignOut) {
+        onLocalSignOut();
+      } else {
+        onLogout();
+      }
     } else {
+      if (supabase && isSupabaseConfigured) {
+        await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+      }
       setDangerNotice({ kind: 'ok', text: copy.danger.deleteRequestedHonest });
-      onUpdateUser({ ...user, accountStatus: 'deletion_requested' });
+      onNotify(copy.danger.deleteRequestedHonest);
+      if (onLocalSignOut) {
+        onLocalSignOut();
+      } else {
+        onLogout();
+      }
     }
   };
 

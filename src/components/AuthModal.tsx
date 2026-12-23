@@ -18,7 +18,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AUTH_COPY, EditorialDeskId } from '../config/authCopy';
-import { IDENTITY_AUTH_COPY } from '../config/identityCopy';
+import { IDENTITY_AUTH_COPY, PASSWORD_RECOVERY_COPY } from '../config/identityCopy';
 import { SITE_CONFIG } from '../config/site';
 import {
   buildDisplayName,
@@ -45,13 +45,14 @@ import { LanguageCode, UserAccount } from '../types/news';
 import { HumanVerificationWidget } from './HumanVerificationWidget';
 import { LogoMark } from './LogoMark';
 
-type AuthViewMode = 'login' | 'register' | 'verify_otp' | 'forgot';
+type AuthViewMode = 'login' | 'register' | 'verify_otp' | 'forgot' | 'recovery';
 type OtpChannel = 'email' | 'sms';
 
 interface AuthModalProps {
   open: boolean;
-  initialMode?: 'login' | 'register';
+  initialMode?: 'login' | 'register' | 'recovery';
   onClose: () => void;
+  onRecoveryComplete?: () => void;
   language: LanguageCode;
   onAuthenticated: (user: UserAccount, token: string) => void;
   onNotify?: (msg: string) => void;
@@ -103,12 +104,14 @@ export function AuthModal({
   open,
   initialMode = 'login',
   onClose,
+  onRecoveryComplete,
   language,
   onAuthenticated,
   onNotify,
 }: AuthModalProps) {
   const copy = AUTH_COPY[language] || AUTH_COPY.ar;
   const idCopy = IDENTITY_AUTH_COPY[language] || IDENTITY_AUTH_COPY.ar;
+  const recCopy = PASSWORD_RECOVERY_COPY[language] || PASSWORD_RECOVERY_COPY.ar;
   const isRtl = language === 'ar';
 
   const [mode, setMode] = useState<AuthViewMode>(initialMode);
@@ -131,6 +134,7 @@ export function AuthModal({
   const [loginIdentifier, setLoginIdentifier] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   // Algerian +213 mobile & optional SMS OTP
@@ -174,6 +178,7 @@ export function AuthModal({
       setError('');
       setInfoMsg('');
       setSmsNotice('');
+      setConfirmNewPassword('');
       setHumanVerified(false);
       setCaptchaResetKey((k) => k + 1);
     }
@@ -645,14 +650,61 @@ export function AuthModal({
     }
     setLoading(true);
     try {
+      try {
+        window.sessionStorage.setItem('madar_expect_recovery', '1');
+      } catch {
+        // ignore storage errors
+      }
       const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: window.location.origin,
+        redirectTo: `${window.location.origin}/?recovery=1`,
       });
       if (resetErr) {
         setError(mapAuthError(resetErr.message, language));
         return;
       }
       setInfoMsg(copy.resetSentBanner);
+    } catch {
+      setError(mapAuthError('Network error', language));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSetNewPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    clearFeedback();
+    if (password.length < 8) {
+      setError(recCopy.tooShortError);
+      return;
+    }
+    if (password !== confirmNewPassword) {
+      setError(recCopy.mismatchError);
+      return;
+    }
+    if (!supabase || !isSupabaseConfigured) {
+      setError(copy.supabaseMissingBody);
+      return;
+    }
+    setLoading(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session) {
+        setError(recCopy.noSessionError);
+        return;
+      }
+      const { error: updateErr } = await supabase.auth.updateUser({ password });
+      if (updateErr) {
+        setError(mapAuthError(updateErr.message, language));
+        return;
+      }
+      setPassword('');
+      setConfirmNewPassword('');
+      onNotify?.(recCopy.successToast);
+      if (onRecoveryComplete) {
+        onRecoveryComplete();
+      } else {
+        onClose();
+      }
     } catch {
       setError(mapAuthError('Network error', language));
     } finally {
@@ -668,21 +720,29 @@ export function AuthModal({
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/70 backdrop-blur-md p-0 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-label={mode === 'login' ? copy.headingSignIn : copy.headingRegister}
+      aria-label={
+        mode === 'recovery'
+          ? recCopy.heading
+          : mode === 'login'
+            ? copy.headingSignIn
+            : copy.headingRegister
+      }
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && mode !== 'recovery') onClose();
       }}
     >
       <div className="relative w-full sm:max-w-4xl lg:max-w-5xl max-h-[96vh] sm:max-h-[92vh] overflow-y-auto sm:overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shadow-2xl grid grid-cols-1 lg:grid-cols-12 auth-panel-enter">
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-3.5 end-3.5 z-20 p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        {/* Close Button (hidden during active password recovery until updated) */}
+        {mode !== 'recovery' && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute top-3.5 end-3.5 z-20 p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
 
         {/* Left Editorial Newsroom Visual Panel */}
         <aside className="hidden lg:flex lg:col-span-5 relative flex-col justify-between p-8 bg-slate-950 text-white overflow-hidden">
@@ -811,22 +871,26 @@ export function AuthModal({
 
           <div className="space-y-1.5 pe-6">
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-snug text-balance">
-              {mode === 'login'
-                ? copy.headingSignIn
-                : mode === 'register'
-                  ? copy.headingRegister
-                  : mode === 'verify_otp'
-                    ? copy.headingOtp
-                    : copy.headingForgot}
+              {mode === 'recovery'
+                ? recCopy.heading
+                : mode === 'login'
+                  ? copy.headingSignIn
+                  : mode === 'register'
+                    ? copy.headingRegister
+                    : mode === 'verify_otp'
+                      ? copy.headingOtp
+                      : copy.headingForgot}
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              {mode === 'login'
-                ? copy.subSignIn
-                : mode === 'register'
-                  ? copy.subRegister
-                  : mode === 'verify_otp'
-                    ? copy.subOtp
-                    : copy.subForgot}
+              {mode === 'recovery'
+                ? recCopy.subtitle
+                : mode === 'login'
+                  ? copy.subSignIn
+                  : mode === 'register'
+                    ? copy.subRegister
+                    : mode === 'verify_otp'
+                      ? copy.subOtp
+                      : copy.subForgot}
             </p>
           </div>
 
@@ -1403,6 +1467,87 @@ export function AuthModal({
               >
                 <BackIcon className="w-3.5 h-3.5" />
                 <span>{copy.backToSignIn}</span>
+              </button>
+            </form>
+          )}
+
+          {/* SET NEW PASSWORD (PASSWORD RECOVERY) VIEW */}
+          {mode === 'recovery' && (
+            <form onSubmit={handleSetNewPassword} className="space-y-4 auth-panel-enter">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {recCopy.newPasswordLabel}
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    autoComplete="new-password"
+                    dir="ltr"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={copy.passwordPlaceholder}
+                    className="w-full min-h-[44px] px-3.5 pe-11 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? copy.hidePassword : copy.showPassword}
+                    className="absolute inset-y-0 end-0 px-3 flex items-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                {password && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <div className="flex-1 grid grid-cols-4 gap-1 h-1.5">
+                      {[0, 1, 2, 3].map((step) => (
+                        <span
+                          key={step}
+                          className={`rounded-full transition-colors ${
+                            step <= passwordScore
+                              ? strengthBarColors[passwordScore]
+                              : 'bg-slate-200 dark:bg-slate-800'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-400 shrink-0">
+                      {copy.strengthLabels[passwordScore]}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                  {recCopy.confirmPasswordLabel}
+                </label>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  dir="ltr"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full min-h-[44px] px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-600/20"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-600 dark:bg-sky-600 dark:hover:bg-sky-500 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <ShieldCheck className="w-4 h-4" />
+                )}
+                <span>{recCopy.submitBtn}</span>
               </button>
             </form>
           )}

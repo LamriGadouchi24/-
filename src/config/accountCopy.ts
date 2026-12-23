@@ -335,7 +335,7 @@ export const ACCOUNT_COPY: Record<LanguageCode, AccountCenterCopy> = {
       deleteWord: 'حذف',
       deleteSuccess: 'تم حذف حسابك وبياناتك بنجاح.',
       deleteRequestedHonest:
-        'تم تسجيل طلب حذف حسابك (deletion_requested) وإلغاء تنشيط الملف الشخصي. يتطلب الحذف الكامل من auth.users صلاحية إدارية على Supabase.',
+        'تم حذف بيانات ملفك الشخصي ومحفوظاتك وتسجيل خروجك بنجاح. أمّا الحذف الكامل لسجل المصادقة (auth.users) فيتطلب دالة الخادم (Edge Function).',
       deleteFailedHonest:
         'تعذّر إتمام الحذف عبر الخادم حالياً. لم يُحذف حسابك — يرجى التأكد من تفعيل دالة delete_user_account في Supabase أو المحاولة لاحقاً.',
       cancelBtn: 'إلغاء',
@@ -506,7 +506,7 @@ export const ACCOUNT_COPY: Record<LanguageCode, AccountCenterCopy> = {
       deleteWord: 'DELETE',
       deleteSuccess: 'Your account has been permanently deleted.',
       deleteRequestedHonest:
-        'Account marked deletion_requested and deactivated. Full removal from auth.users requires Supabase admin privileges.',
+        'Your profile and saved data have been removed and you have been signed out. Full auth-record deletion requires the server Edge Function.',
       deleteFailedHonest:
         'Deletion could not be completed on the server. Your account has NOT been deleted — verify the delete_user_account RPC in Supabase.',
       cancelBtn: 'Cancel',
@@ -677,7 +677,7 @@ export const ACCOUNT_COPY: Record<LanguageCode, AccountCenterCopy> = {
       deleteWord: 'DELETE',
       deleteSuccess: 'Compte supprimé avec succès.',
       deleteRequestedHonest:
-        'Demande enregistrée (deletion_requested). La suppression auth.users complète exige des droits admin Supabase.',
+        'Vos données de profil et favoris ont été supprimés et vous avez été déconnecté. La suppression complète du compte d’authentification nécessite la fonction Edge serveur.',
       deleteFailedHonest:
         'Suppression impossible côté serveur. Votre compte n’a PAS été supprimé.',
       cancelBtn: 'Annuler',
@@ -846,7 +846,8 @@ export const ACCOUNT_COPY: Record<LanguageCode, AccountCenterCopy> = {
       deleteConfirmBtn: 'ⴽⴽⵙ',
       deleteWord: 'DELETE',
       deleteSuccess: 'OK',
-      deleteRequestedHonest: 'deletion_requested',
+      deleteRequestedHonest:
+        'ⵉⵙⴼⴽⴰ ⵏ ⵓⴼⵔⵉⵙ ⴷ ⵉⵜⵜⵓⵃⴹⴰⵏ ⵜⵜⵓⴽⴽⵙⵏ, ⵜⴼⴼⵖⴹ ⵙ ⵜⵏⴼⵔⵓⵜ. ⵜⵓⴽⴽⵙⴰ ⵜⴰⵎⴰⵜⴰⵢⵜ ⵏ auth.users ⵜⵙⵙⵓⵜⵓⵔ Edge Function ⵏ ⵓⵇⴷⴷⴰⵛ.',
       deleteFailedHonest: 'Error',
       cancelBtn: 'ⵙⵔ',
     },
@@ -1014,7 +1015,8 @@ export const ACCOUNT_COPY: Record<LanguageCode, AccountCenterCopy> = {
       deleteConfirmBtn: 'Kkes',
       deleteWord: 'DELETE',
       deleteSuccess: 'OK',
-      deleteRequestedHonest: 'deletion_requested',
+      deleteRequestedHonest:
+        'Isefka n ufriṣ d yiḥraz ttwakksen yerna teffɣeḍ. Tukksa tummidt n useklas n auth.users teḥwaj Edge Function n uqeddac.',
       deleteFailedHonest: 'Tuccḍa',
       cancelBtn: 'Sefsex',
     },
@@ -1183,7 +1185,8 @@ export const ACCOUNT_COPY: Record<LanguageCode, AccountCenterCopy> = {
       deleteConfirmBtn: '提交删除请求',
       deleteWord: 'DELETE',
       deleteSuccess: '账户已删除。',
-      deleteRequestedHonest: '已记录 deletion_requested 请求。完全移除 auth.users 需要 Supabase 管理员权限。',
+      deleteRequestedHonest:
+        '您的个人资料和收藏数据已删除，并已安全退出登录。彻底删除认证记录（auth.users）需要服务端 Edge Function 完成。',
       deleteFailedHonest: '服务器端删除失败，您的账户尚未删除。',
       cancelBtn: '取消',
     },
@@ -1352,7 +1355,8 @@ export const ACCOUNT_COPY: Record<LanguageCode, AccountCenterCopy> = {
       deleteConfirmBtn: 'Confirmar solicitud',
       deleteWord: 'DELETE',
       deleteSuccess: 'Cuenta eliminada.',
-      deleteRequestedHonest: 'Solicitud registrada (deletion_requested).',
+      deleteRequestedHonest:
+        'Tu perfil y datos guardados fueron eliminados y se cerró tu sesión. La eliminación completa del registro de autenticación requiere la Edge Function del servidor.',
       deleteFailedHonest: 'No se pudo completar la eliminación en el servidor.',
       cancelBtn: 'Cancelar',
     },
@@ -1521,7 +1525,8 @@ export const ACCOUNT_COPY: Record<LanguageCode, AccountCenterCopy> = {
       deleteConfirmBtn: 'Silme Talebini Gönder',
       deleteWord: 'DELETE',
       deleteSuccess: 'Hesap silindi.',
-      deleteRequestedHonest: 'Talep kaydedildi (deletion_requested).',
+      deleteRequestedHonest:
+        'Profiliniz ve kayıtlı verileriniz silindi ve oturumunuz kapatıldı. Kimlik doğrulama kaydının tamamen silinmesi sunucu Edge Function gerektirir.',
       deleteFailedHonest: 'Sunucuda silme tamamlanamadı.',
       cancelBtn: 'İptal',
     },

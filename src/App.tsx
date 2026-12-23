@@ -75,9 +75,58 @@ function getSessionId(): string {
   return created;
 }
 
+function detectPasswordRecoveryInUrl(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const search = window.location.search || '';
+    const hash = window.location.hash || '';
+    const searchParams = new URLSearchParams(search);
+    const hashBody = hash.startsWith('#') ? hash.slice(1) : hash;
+    const hashParams = new URLSearchParams(hashBody);
+
+    if (
+      searchParams.get('recovery') === '1' ||
+      searchParams.get('type') === 'recovery' ||
+      hashParams.get('type') === 'recovery' ||
+      hash.includes('type=recovery') ||
+      search.includes('type=recovery')
+    ) {
+      return true;
+    }
+
+    if (
+      (hashParams.has('access_token') || hash.includes('access_token=')) &&
+      !hashParams.has('provider_token') &&
+      !hash.includes('provider_token=')
+    ) {
+      return true;
+    }
+
+    if (searchParams.has('code')) {
+      try {
+        if (window.sessionStorage.getItem('madar_expect_recovery') === '1') {
+          return true;
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 function parseHashToRoute(hash: string): RoutePage {
   const clean = hash.replace(/^#/, '');
-  if (!clean || clean === 'home') return { type: 'home' };
+  if (
+    !clean ||
+    clean === 'home' ||
+    clean.includes('type=recovery') ||
+    clean.includes('access_token=')
+  ) {
+    return { type: 'home' };
+  }
   const [kind, param] = clean.split(':');
   if (kind === 'section' && param) {
     return { type: 'section', sectionId: param as any };
@@ -202,8 +251,12 @@ export function App() {
   const [readingListOpen, setReadingListOpen] = useState(false);
   const [liveModalOpen, setLiveModalOpen] = useState(false);
   const [aiChatOpen, setAiChatOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'login' | 'register'>('login');
+  const initialRecovery = useRef<boolean>(detectPasswordRecoveryInUrl());
+  const [recoveryActive, setRecoveryActive] = useState<boolean>(initialRecovery.current);
+  const [authModalOpen, setAuthModalOpen] = useState<boolean>(initialRecovery.current);
+  const [authModalMode, setAuthModalMode] = useState<'login' | 'register' | 'recovery'>(
+    initialRecovery.current ? 'recovery' : 'login'
+  );
   const [celebrationOpen, setCelebrationOpen] = useState(() => {
     try {
       return isWithinSeasonalWindow() && !isSeasonalDismissedForSession();
@@ -233,12 +286,13 @@ export function App() {
     if (toastTimerRef.current) {
       window.clearTimeout(toastTimerRef.current);
     }
+    const duration = msg.length > 65 ? 7000 : 2800;
     toastTimerRef.current = window.setTimeout(() => {
       setToastMsg(null);
-    }, 2600);
+    }, duration);
   }, []);
 
-  const openAuth = useCallback((mode: 'login' | 'register' = 'login') => {
+  const openAuth = useCallback((mode: 'login' | 'register' | 'recovery' = 'login') => {
     setAuthModalMode(mode);
     setAuthModalOpen(true);
   }, []);
@@ -384,6 +438,20 @@ export function App() {
     const { data: listener } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (!mounted) return;
+        if (event === 'PASSWORD_RECOVERY') {
+          setRecoveryActive(true);
+          setAuthModalMode('recovery');
+          setAuthModalOpen(true);
+          if (session?.user) {
+            const acc = await fetchUserAccountFromSupabase(session.user);
+            if (!mounted) return;
+            setUser(acc);
+            setToken(session.access_token);
+            safeStorage.setItem('madar_auth_user', JSON.stringify(acc));
+            safeStorage.setItem('madar_auth_token', session.access_token);
+          }
+          return;
+        }
         if (event === 'SIGNED_OUT' || !session?.user) {
           setUser(null);
           setToken(null);
@@ -429,7 +497,9 @@ export function App() {
         setReadingListOpen(false);
         setLiveModalOpen(false);
         setAiChatOpen(false);
-        setAuthModalOpen(false);
+        if (!recoveryActive) {
+          setAuthModalOpen(false);
+        }
         setFocusMode(false);
         return;
       }
@@ -458,7 +528,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [navigate, user]);
+  }, [navigate, user, recoveryActive]);
 
   // Track article views in backend analytics
   useEffect(() => {
@@ -554,10 +624,7 @@ export function App() {
     safeStorage.setItem('madar_auth_token', authToken);
   };
 
-  const handleLogout = () => {
-    if (supabase && isSupabaseConfigured) {
-      supabase.auth.signOut().catch(() => {});
-    }
+  const handleLocalSignOut = useCallback(() => {
     setUser(null);
     setToken(null);
     safeStorage.removeItem('madar_auth_user');
@@ -565,7 +632,30 @@ export function App() {
     if (route.type === 'publish' || route.type === 'studio' || route.type === 'account') {
       navigate({ type: 'home' });
     }
+  }, [route.type, navigate]);
+
+  const handleLogout = () => {
+    if (supabase && isSupabaseConfigured) {
+      supabase.auth.signOut().catch(() => {});
+    }
+    handleLocalSignOut();
   };
+
+  const handleRecoveryComplete = useCallback(() => {
+    try {
+      window.sessionStorage.removeItem('madar_expect_recovery');
+    } catch {
+      // ignore storage errors
+    }
+    setRecoveryActive(false);
+    setAuthModalMode('login');
+    setAuthModalOpen(false);
+    try {
+      window.history.replaceState(null, '', `${window.location.pathname}#home`);
+    } catch {
+      // ignore history errors
+    }
+  }, []);
 
   const activeArticle =
     route.type === 'article'
@@ -750,6 +840,7 @@ export function App() {
               onClearReadHistory={handleClearReadHistory}
               onUpdateUser={handleUpdateUser}
               onLogout={handleLogout}
+              onLocalSignOut={handleLocalSignOut}
               onOpenAuth={openAuth}
               onNavigate={navigate}
               onNotify={notify}
@@ -823,8 +914,11 @@ export function App() {
       <ErrorBoundary variant="widget" fallback={null}>
         <AuthModal
           open={authModalOpen}
-          initialMode={authModalMode}
-          onClose={() => setAuthModalOpen(false)}
+          initialMode={recoveryActive ? 'recovery' : authModalMode}
+          onClose={() => {
+            if (!recoveryActive) setAuthModalOpen(false);
+          }}
+          onRecoveryComplete={handleRecoveryComplete}
           language={language}
           onAuthenticated={handleAuthenticated}
           onNotify={notify}

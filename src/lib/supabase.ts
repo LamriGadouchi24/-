@@ -493,26 +493,53 @@ export async function reactivateOwnAccount(): Promise<{ ok: boolean }> {
 export async function deleteOwnAccount(): Promise<{
   ok: boolean;
   deleted: boolean;
+  authUserDeleted: boolean;
   status: 'deleted' | 'deletion_requested' | 'error';
   error?: string;
 }> {
   if (!supabase || !isSupabaseConfigured) {
-    return { ok: false, deleted: false, status: 'error', error: 'SUPABASE_NOT_CONFIGURED' };
+    return {
+      ok: false,
+      deleted: false,
+      authUserDeleted: false,
+      status: 'error',
+      error: 'SUPABASE_NOT_CONFIGURED',
+    };
   }
   try {
     const { data, error } = await supabase.rpc('delete_user_account');
     if (error) {
-      return { ok: false, deleted: false, status: 'error', error: error.message };
+      return {
+        ok: false,
+        deleted: false,
+        authUserDeleted: false,
+        status: 'error',
+        error: error.message,
+      };
     }
-    const payload = (data || {}) as { deleted?: boolean; status?: string };
-    if (payload.deleted) {
-      return { ok: true, deleted: true, status: 'deleted' };
+    const payload = (data || {}) as {
+      deleted?: boolean;
+      auth_user_deleted?: boolean;
+      status?: string;
+    };
+    const authUserDeleted =
+      typeof payload.auth_user_deleted === 'boolean'
+        ? payload.auth_user_deleted
+        : Boolean(payload.deleted);
+    if (authUserDeleted) {
+      return { ok: true, deleted: true, authUserDeleted: true, status: 'deleted' };
     }
-    return { ok: true, deleted: false, status: 'deletion_requested' };
+    return {
+      ok: true,
+      deleted: false,
+      authUserDeleted: false,
+      status: 'deletion_requested',
+    };
   } catch (err) {
     return {
       ok: false,
       deleted: false,
+      authUserDeleted: false,
       status: 'error',
       error: err instanceof Error ? err.message : 'Delete failed',
     };

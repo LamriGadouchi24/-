@@ -273,3 +273,107 @@ export const IDENTITY_AUTH_COPY: Record<LanguageCode, IdentityAuthCopy> = {
     reactivatedNotice: 'Hesabınız otomatik olarak yeniden etkinleştirildi! Hoş geldiniz.',
   },
 };
+
+export interface PasswordRecoveryCopy {
+  heading: string;
+  subtitle: string;
+  newPasswordLabel: string;
+  confirmPasswordLabel: string;
+  submitBtn: string;
+  mismatchError: string;
+  tooShortError: string;
+  successToast: string;
+  noSessionError: string;
+}
+
+export const PASSWORD_RECOVERY_COPY: Record<LanguageCode, PasswordRecoveryCopy> = {
+  ar: {
+    heading: 'تعيين كلمة مرور جديدة',
+    subtitle: 'تم التحقق من رابط الاستعادة. أدخل كلمة المرور الجديدة لإكمال تأمين حسابك.',
+    newPasswordLabel: 'كلمة المرور الجديدة',
+    confirmPasswordLabel: 'تأكيد كلمة المرور الجديدة',
+    submitBtn: 'حفظ كلمة المرور الجديدة',
+    mismatchError: 'كلمتا المرور غير متطابقتين.',
+    tooShortError: 'يجب أن لا تقل كلمة المرور عن 8 أحرف.',
+    successToast: 'تم تحديث كلمة المرور بنجاح! يمكنك متابعة التصفح الآن.',
+    noSessionError: 'تعذّر التحقق من جلسة الاستعادة أو انتهت صلاحية الرابط. اطلب رابطاً جديداً.',
+  },
+  en: {
+    heading: 'Set New Password',
+    subtitle: 'Your recovery link was verified. Enter a new password to secure your account.',
+    newPasswordLabel: 'New Password',
+    confirmPasswordLabel: 'Confirm New Password',
+    submitBtn: 'Save New Password',
+    mismatchError: 'Passwords do not match.',
+    tooShortError: 'Password must be at least 8 characters.',
+    successToast: 'Password updated successfully! You can continue browsing.',
+    noSessionError: 'Recovery session not found or link expired. Please request a new reset link.',
+  },
+  fr: {
+    heading: 'Définir un nouveau mot de passe',
+    subtitle: 'Votre lien de récupération est vérifié. Saisissez un nouveau mot de passe.',
+    newPasswordLabel: 'Nouveau mot de passe',
+    confirmPasswordLabel: 'Confirmer le mot de passe',
+    submitBtn: 'Enregistrer le mot de passe',
+    mismatchError: 'Les mots de passe ne correspondent pas.',
+    tooShortError: 'Le mot de passe doit contenir au moins 8 caractères.',
+    successToast: 'Mot de passe mis à jour avec succès !',
+    noSessionError: 'Session de récupération introuvable ou lien expiré. Demandez un nouveau lien.',
+  },
+  zgh_tifinagh: {
+    heading: 'ⵙⴱⴷⴷ ⵜⴰⴳⵓⵔⵉ ⵏ ⵓⵣⵔⵉ ⵜⴰⵎⴰⵢⵏⵓⵜ',
+    subtitle: 'ⵙⵙⴽⵛⵎ ⵜⴰⴳⵓⵔⵉ ⵏ ⵓⵣⵔⵉ ⵜⴰⵎⴰⵢⵏⵓⵜ ⴰⴼⴰⴷ ⴰⴷ ⵜⵃⴹⵓⵜ ⴰⵎⵉⴹⴰⵏ-ⵏⵏⴽ.',
+    newPasswordLabel: 'ⵜⴰⴳⵓⵔⵉ ⵜⴰⵎⴰⵢⵏⵓⵜ',
+    confirmPasswordLabel: 'ⵙⵙⵏⵜⵎ ⵜⴰⴳⵓⵔⵉ',
+    submitBtn: 'ⵃⴹⵓ ⵜⴰⴳⵓⵔⵉ',
+    mismatchError: 'ⵜⵉⴳⵓⵔⵉⵡⵉⵏ ⵓⵔ ⵎⵎⵙⴰⵡⴰⵏⵜ.',
+    tooShortError: '8+ ⵏ ⵉⵙⴽⴽⵉⵍⵏ.',
+    successToast: 'ⵜⴰⴳⵓⵔⵉ ⵏ ⵓⵣⵔⵉ ⵜⵜⵓⵙⵏⴼⵍ!',
+    noSessionError: 'ⴰⵙⴰⵖ ⵉⵎⵎⵓⵜ. ⵙⵙⵓⵜⵔ ⴰⵙⴰⵖ ⴰⵎⴰⵢⵏⵓ.',
+  },
+  zgh_latin: {
+    heading: 'Sbedd awal uffir amaynut',
+    subtitle: 'Aseɣwen n uqbel yettusqed. Sekcem awal uffir amaynut.',
+    newPasswordLabel: 'Awal uffir amaynut',
+    confirmPasswordLabel: 'Sentem awal uffir',
+    submitBtn: 'Ḥrez awal uffir',
+    mismatchError: 'Awalen uffiren ur mmsawan ara.',
+    tooShortError: '8+ n yisekkilen.',
+    successToast: 'Awal uffir yettusnifel!',
+    noSessionError: 'Aseɣwen yemmut. Suter aseɣwen amaynut.',
+  },
+  zh: {
+    heading: '设置新密码',
+    subtitle: '已验证您的恢复链接，请输入新密码以保护您的账户。',
+    newPasswordLabel: '新密码',
+    confirmPasswordLabel: '确认新密码',
+    submitBtn: '保存新密码',
+    mismatchError: '两次输入的密码不一致。',
+    tooShortError: '密码长度至少为 8 位。',
+    successToast: '密码已成功更新！',
+    noSessionError: '未找到恢复会话或链接已过期，请重新请求重置链接。',
+  },
+  es: {
+    heading: 'Establecer nueva contraseña',
+    subtitle: 'Tu enlace de recuperación ha sido verificado. Introduce tu nueva contraseña.',
+    newPasswordLabel: 'Nueva contraseña',
+    confirmPasswordLabel: 'Confirmar contraseña',
+    submitBtn: 'Guardar nueva contraseña',
+    mismatchError: 'Las contraseñas no coinciden.',
+    tooShortError: 'La contraseña debe tener al menos 8 caracteres.',
+    successToast: '¡Contraseña actualizada correctamente!',
+    noSessionError: 'Sesión de recuperación no encontrada o enlace caducado. Solicita uno nuevo.',
+  },
+  tr: {
+    heading: 'Yeni Parola Belirle',
+    subtitle: 'Kurtarma bağlantınız doğrulandı. Hesabınız için yeni bir parola girin.',
+    newPasswordLabel: 'Yeni Parola',
+    confirmPasswordLabel: 'Yeni Parolayı Onayla',
+    submitBtn: 'Yeni Parolayı Kaydet',
+    mismatchError: 'Parolalar eşleşmiyor.',
+    tooShortError: 'Parola en az 8 karakter olmalıdır.',
+    successToast: 'Parola başarıyla güncellendi!',
+    noSessionError: 'Kurtarma oturumu bulunamadı veya bağlantı süresi doldu. Yeni bağlantı isteyin.',
+  },
+};
+
