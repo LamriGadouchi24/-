@@ -34,6 +34,7 @@ import {
 } from '../types/news';
 import { EmblemsBar } from './EmblemsBar';
 import { LogoMark } from './LogoMark';
+import { TripleCalendarBar } from './TripleCalendarBar';
 
 interface HeaderProps {
   language: LanguageCode;
@@ -141,9 +142,6 @@ export function Header({
           {/* Start side: National Emblems + Date + Live + Standalone links */}
           <div className="flex items-center flex-wrap gap-2.5 sm:gap-3.5">
             <EmblemsBar />
-            <span className="hidden md:inline-block text-slate-300 font-medium">
-              {t.foundedDate}
-            </span>
             <button
               type="button"
               onClick={onOpenLive}
@@ -316,6 +314,9 @@ export function Header({
           </div>
         </div>
       </div>
+
+      {/* Row 1B: Live Real-Time Triple Calendar Bar (Gregorian | Hijri | Amazigh — Africa/Algiers) */}
+      <TripleCalendarBar language={language} />
 
       {/* Expandable Search Bar */}
       {searchOpen && (
