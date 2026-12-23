@@ -34,6 +34,12 @@ import { NowLiveBar } from './components/NowLiveBar';
 import { PublishArticlePage } from './components/PublishArticlePage';
 import { ReadingListDrawer } from './components/ReadingListDrawer';
 import {
+  isSeasonalDismissedForSession,
+  isWithinSeasonalWindow,
+  SeasonalCelebrationOverlay,
+  SeasonalErrorBoundary,
+} from './components/SeasonalCelebrationOverlay';
+import {
   safeGetHash,
   safeJsonFetch,
   safeSetHash,
@@ -181,6 +187,13 @@ export function App() {
   const [liveModalOpen, setLiveModalOpen] = useState(false);
   const [aiChatOpen, setAiChatOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [celebrationOpen, setCelebrationOpen] = useState(() => {
+    try {
+      return isWithinSeasonalWindow() && !isSeasonalDismissedForSession();
+    } catch {
+      return false;
+    }
+  });
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
@@ -653,7 +666,12 @@ export function App() {
       </main>
 
       {!hideChromeForFocus && (
-        <Footer language={language} user={user} onNavigate={navigate} />
+        <Footer
+          language={language}
+          user={user}
+          onNavigate={navigate}
+          onOpenCelebration={() => setCelebrationOpen(true)}
+        />
       )}
 
       <ReadingListDrawer
@@ -696,6 +714,14 @@ export function App() {
           onOpen={() => setAiChatOpen(true)}
         />
       )}
+
+      <SeasonalErrorBoundary>
+        <SeasonalCelebrationOverlay
+          open={celebrationOpen}
+          language={language}
+          onClose={() => setCelebrationOpen(false)}
+        />
+      </SeasonalErrorBoundary>
 
       {toastMsg && (
         <div

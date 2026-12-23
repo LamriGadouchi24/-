@@ -1,3 +1,4 @@
+import { Sparkles } from 'lucide-react';
 import {
   SOCIAL_PLATFORM_LINKS,
   JOURNALISTIC_FORMATS,
@@ -6,6 +7,7 @@ import {
 } from '../config/site';
 import { EXTENDED_UI } from '../config/extendedUi';
 import { UI_TRANSLATIONS } from '../config/i18n';
+import { SEASONAL_COPY } from '../config/seasonalCopy';
 import { LanguageCode, RoutePage, UserAccount } from '../types/news';
 import { EmblemsBar } from './EmblemsBar';
 import { LogoMark } from './LogoMark';
@@ -14,11 +16,18 @@ interface FooterProps {
   language: LanguageCode;
   user?: UserAccount | null;
   onNavigate: (page: RoutePage) => void;
+  onOpenCelebration?: () => void;
 }
 
-export function Footer({ language, user, onNavigate }: FooterProps) {
+export function Footer({
+  language,
+  user,
+  onNavigate,
+  onOpenCelebration,
+}: FooterProps) {
   const t = UI_TRANSLATIONS[language];
   const ext = EXTENDED_UI[language];
+  const seasonalCopy = SEASONAL_COPY[language] || SEASONAL_COPY.ar;
   const isEditorOrAdmin =
     user && (user.role === 'editor' || user.role === 'admin');
 
@@ -151,6 +160,16 @@ export function Footer({ language, user, onNavigate }: FooterProps) {
                   className="text-start text-amber-400 hover:underline cursor-pointer"
                 >
                   {ext.studioNavBtn}
+                </button>
+              )}
+              {onOpenCelebration && (
+                <button
+                  type="button"
+                  onClick={onOpenCelebration}
+                  className="mt-1 self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-amber-500/40 bg-amber-950/30 hover:bg-amber-900/40 text-amber-300 text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <span>{seasonalCopy.reopenPill}</span>
                 </button>
               )}
             </div>
