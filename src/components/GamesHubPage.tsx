@@ -27,6 +27,7 @@ import {
   TRANSLATION_CHALLENGE_BANK,
 } from '../data/gamesData';
 import { LanguageCode } from '../types/news';
+import { safeStorage } from '../utils/safeBrowser';
 
 interface GamesHubPageProps {
   language: LanguageCode;
@@ -535,14 +536,14 @@ export function GamesHubPage({ language, onBackHome }: GamesHubPageProps) {
 
   // Shared High Score
   const [bestScore, setBestScore] = useState<number>(() => {
-    const saved = localStorage.getItem('madar_games_best');
+    const saved = safeStorage.getItem('madar_games_best');
     return saved ? Number(saved) || 0 : 0;
   });
 
   const bumpBestScore = (next: number) => {
     if (next > bestScore) {
       setBestScore(next);
-      localStorage.setItem('madar_games_best', String(next));
+      safeStorage.setItem('madar_games_best', String(next));
     }
   };
 

@@ -1,7 +1,7 @@
 import { LanguageCode } from '../types/news';
 
 export interface ProfessorTributeCard {
-  id: 'benreguia' | 'djerboua' | 'kermiche' | 'boudada';
+  id: 'benreguia' | 'djerboua' | 'kermiche' | 'boudada' | 'lamine' | 'mesili';
   name: Record<LanguageCode, string>;
   academicTitle: Record<LanguageCode, string>;
   courseTaught: Record<LanguageCode, string>;
@@ -20,49 +20,49 @@ export const TRIBUTE_SECTION_META: Record<
     badge: 'شكر وتقدير خاص — قسم الصحافة المكتوبة (الفوج الثالث - المجموعة الأولى)',
     heading: 'تحية إجلال وعرفان لأساتذتنا الأجلاء في السداسي الخامس 2026/2027',
     intro:
-      'يتقدم طلبة السنة الثالثة ليسانس إعلام — تخصص الصحافة المكتوبة بجامعة قسنطينة 3، كلية علوم الإعلام والاتصال والسمعي البصري (الفوج الثالث - المجموعة الأولى) بأسمى عبارات الشكر والتقدير إلى الأساتذة الأفاضل الأربعة الذين أناروا مسارنا العلمي خلال السداسي الخامس 2026/2027:',
+      'يتقدم طلبة السنة الثالثة ليسانس إعلام — تخصص الصحافة المكتوبة بجامعة قسنطينة 3، كلية علوم الإعلام والاتصال والسمعي البصري (الفوج الثالث - المجموعة الأولى) بأسمى عبارات الشكر والتقدير إلى الأساتذة الأفاضل الستة الذين أناروا مسارنا العلمي خلال السداسي الخامس 2026/2027:',
   },
   zgh_tifinagh: {
     badge: 'ⵜⴰⵏⵎⵎⵉⵔⵜ ⵜⵓⵙⵍⵉⴳⵜ — ⴰⴳⵣⵣⵓⵎ ⵏ ⵜⵖⴰⵎⵙⴰ',
     heading: 'ⵜⴰⵏⵎⵎⵉⵔⵜ ⵉ ⵉⵙⵍⵎⴰⴷⵏ-ⵏⵏⵖ ⵉⵎⵇⵇⵔⴰⵏⵏ (2026/2027)',
     intro:
-      'ⵉⵏⵍⵎⴰⴷⵏ ⵏ ⵜⵙⴷⴰⵡⵉⵜ ⵏ ⵇⵙⵏⵟⵉⵏⴰ 3 (ⵜⴰⵔⴱⴰⵄⵜ ⵜⵉⵙ 3 - ⴰⴳⵣⵣⵓⵎ 1) ⵙⵙⵉⵡⵉⴹⵏ ⵜⴰⵏⵎⵎⵉⵔⵜ-ⵏⵏⵙⵏ ⵉ ⴽⴽⵓⵥ ⵉⵙⵍⵎⴰⴷⵏ:',
+      'ⵉⵏⵍⵎⴰⴷⵏ ⵏ ⵜⵙⴷⴰⵡⵉⵜ ⵏ ⵇⵙⵏⵟⵉⵏⴰ 3 (ⵜⴰⵔⴱⴰⵄⵜ ⵜⵉⵙ 3 - ⴰⴳⵣⵣⵓⵎ 1) ⵙⵙⵉⵡⵉⴹⵏ ⵜⴰⵏⵎⵎⵉⵔⵜ-ⵏⵏⵙⵏ ⵉ ⵙⴹⵉⵙ ⵏ ⵉⵙⵍⵎⴰⴷⵏ:',
   },
   zgh_latin: {
     badge: 'Tanemmirt tusligt — Agezdu n Tɣamsa (Tagrawt 3 - Asdukkel 1)',
     heading: 'Tajmilt d tanemmirt i yiselmaden-nneɣ n S5 (2026/2027)',
     intro:
-      'Inelmaden n useggas wis 3 n tesdawit n Qsenṭina 3 (Tagrawt 3 - Asdukkel 1) ttaken-d tajmilt tameqqrant i kuẓ n yiselmaden i aɣ-yesselmaden deg usdukkel wis 5:',
+      'Inelmaden n useggas wis 3 n tesdawit n Qsenṭina 3 (Tagrawt 3 - Asdukkel 1) ttaken-d tajmilt tameqqrant i sḍis n yiselmaden i aɣ-yesselmaden deg usdukkel wis 5:',
   },
   en: {
     badge: 'Special Tribute & Gratitude — Department of Print Journalism (Group 3, Subgroup 1)',
-    heading: 'Heartfelt Appreciation to Our Four Esteemed Professors (5th Semester 2026/2027)',
+    heading: 'Heartfelt Appreciation to Our Six Esteemed Professors (5th Semester 2026/2027)',
     intro:
-      'On behalf of 3rd-Year Bachelor (Licence) Media students at the University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences (Group 3, Subgroup 1), we extend our deepest gratitude to our four distinguished professors who taught and enriched our academic journey throughout the 5th Semester 2026/2027:',
+      'On behalf of 3rd-Year Bachelor (Licence) Media students at the University of Constantine 3, Faculty of Information, Communication and Audiovisual Sciences (Group 3, Subgroup 1), we extend our deepest gratitude to our six distinguished professors who taught and enriched our academic journey throughout the 5th Semester 2026/2027:',
   },
   fr: {
     badge: 'Hommage & Gratitude Spéciale — Département de Presse Écrite (Groupe 3, Sous-groupe 1)',
-    heading: 'Profonde reconnaissance envers nos quatre éminents professeurs (Semestre 5 — 2026/2027)',
+    heading: 'Profonde reconnaissance envers nos six éminents professeurs (Semestre 5 — 2026/2027)',
     intro:
-      'Les étudiants de 3e année Licence Médias à l’Université Constantine 3, Faculté des Sciences de l’Information, de la Communication et de l’Audiovisuel (Groupe 3, Sous-groupe 1), expriment leur vive gratitude aux quatre professeurs qui nous ont formés durant ce 5e semestre 2026/2027 :',
+      'Les étudiants de 3e année Licence Médias à l’Université Constantine 3, Faculté des Sciences de l’Information, de la Communication et de l’Audiovisuel (Groupe 3, Sous-groupe 1), expriment leur vive gratitude aux six professeurs qui nous ont formés durant ce 5e semestre 2026/2027 :',
   },
   zh: {
     badge: '特别致谢 — 印刷新闻系（第三大组第一小组）',
-    heading: '向2026/2027学年第五学期悉心授课的四位尊敬教授致敬',
+    heading: '向2026/2027学年第五学期悉心授课的六位尊敬教授致敬',
     intro:
-      '君士坦丁第三大学信息、传播与视听科学学院印刷新闻系三年级（第三大组第一小组）全体学子，谨向在2026/2027学年第五学期倾心授课的四位杰出教授致以最诚挚的谢意：',
+      '君士坦丁第三大学信息、传播与视听科学学院印刷新闻系三年级（第三大组第一小组）全体学子，谨向在2026/2027学年第五学期倾心授课的六位杰出教授致以最诚挚的谢意：',
   },
   es: {
     badge: 'Reconocimiento y Gratitud Especial — Departamento de Prensa Escrita (Grupo 3, Subgrupo 1)',
-    heading: 'Profundo agradecimiento a nuestros cuatro distinguidos profesores (5.º Semestre 2026/2027)',
+    heading: 'Profundo agradecimiento a nuestros seis distinguidos profesores (5.º Semestre 2026/2027)',
     intro:
-      'Los estudiantes de 3.er año de Licenciatura en Medios de la Universidad Constantina 3 (Grupo 3, Subgrupo 1) expresamos nuestra más sincera gratitud a los cuatro profesores que nos formaron en este quinto semestre 2026/2027:',
+      'Los estudiantes de 3.er año de Licenciatura en Medios de la Universidad Constantina 3 (Grupo 3, Subgrupo 1) expresamos nuestra más sincera gratitud a los seis profesores que nos formaron en este quinto semestre 2026/2027:',
   },
   tr: {
     badge: 'Özel Teşekkür ve Şükran — Yazılı Basın Bölümü (3. Grup - 1. Alt Grup)',
-    heading: '2026/2027 Akademik Yılı 5. Yarıyıl Değerli Dört Hocamıza Saygı ve Teşekkür',
+    heading: '2026/2027 Akademik Yılı 5. Yarıyıl Değerli Altı Hocamıza Saygı ve Teşekkür',
     intro:
-      'Konstantin 3 Üniversitesi Enformasyon, İletişim ve Görsel-İşitsel Bilimler Fakültesi Yazılı Basın Bölümü 3. Sınıf öğrencileri (3. Grup - 1. Alt Grup) adına, 2026/2027 5. yarıyılında bizlere ilham veren ve derslerimize rehberlik eden dört kıymetli akademisyenimize en içten şükranlarımızı sunarız:',
+      'Konstantin 3 Üniversitesi Enformasyon, İletişim ve Görsel-İşitsel Bilimler Fakültesi Yazılı Basın Bölümü 3. Sınıf öğrencileri (3. Grup - 1. Alt Grup) adına, 2026/2027 5. yarıyılında bizlere ilham veren ve derslerimize rehberlik eden altı kıymetli akademisyenimize en içten şükranlarımızı sunarız:',
   },
 };
 
@@ -237,6 +237,92 @@ export const PROFESSORS_TRIBUTE: ProfessorTributeCard[] = [
       zh: '衷心感谢您在传媒与传播学理论流派解析中的深厚学术引领，使我们深刻把握了数字媒体的社会功能与传播规律。',
       es: 'Sincero agradecimiento por su sólida guía teórica y metodológica en el análisis de la comunicación y el impacto social del periodismo digital.',
       tr: 'Medya ve iletişim kuramlarına yönelik zengin kuramsal ve yöntemsel katkılarınız sayesinde dijital gazeteciliğin toplumsal etkilerini derinlemesine kavramamızı sağladığınız için teşekkür ederiz.',
+    },
+  },
+  {
+    id: 'lamine',
+    name: {
+      ar: 'الدكتورة إيمان لمين',
+      zgh_tifinagh: 'ⴷ. ⵉⵎⴰⵏ ⵍⵎⵉⵏ',
+      zgh_latin: 'Dr. Imane Lamine',
+      en: 'Dr. Imane Lamine',
+      fr: 'Dr Imane Lamine',
+      zh: '伊曼·拉明 博士 (Dr. Imane Lamine)',
+      es: 'Dra. Imane Lamine',
+      tr: 'Dr. Imane Lamine',
+    },
+    academicTitle: {
+      ar: 'أستاذة مقياس — قسم الصحافة المكتوبة',
+      zgh_tifinagh: 'ⵜⴰⵙⵍⵎⴰⴷⵜ — ⴰⴳⵣⵣⵓⵎ ⵏ ⵜⵖⴰⵎⵙⴰ',
+      zgh_latin: 'Taselmadt — Agezdu n Tɣamsa',
+      en: 'Course Professor — Department of Print Journalism',
+      fr: 'Professeure de matière — Département de Presse Écrite',
+      zh: '印刷新闻系 课程主讲教授',
+      es: 'Profesora de asignatura — Departamento de Prensa Escrita',
+      tr: 'Ders Öğretim Üyesi — Yazılı Basın Bölümü',
+    },
+    courseTaught: {
+      ar: 'مقياس: الصحافة المتخصصة المكتوبة والإلكترونية',
+      zgh_tifinagh: 'ⴰⵙⴰⵔⴰⴳ: ⵜⴰⵖⴰⵎⵙⴰ ⵜⵓⵙⵍⵉⴳⵜ ⵜⴰⵎⴰⴳⵏⵓⵜ ⴷ ⵜⴰⵍⵉⴽⵜⵕⵓⵏⵉⵜ',
+      zgh_latin: 'Tamazirt: Taɣamsa tuzzigt yettwarin d taliktrunit',
+      en: 'Course: Specialized Print and Electronic Journalism',
+      fr: 'Matière : Presse spécialisée écrite et électronique',
+      zh: '主讲课程：专业纸质与电子新闻',
+      es: 'Asignatura: Periodismo Especializado Impreso y Electrónico',
+      tr: 'Ders: Uzmanlık Alanına Dayalı Basılı ve Elektronik Gazetecilik',
+    },
+    gratitudeNote: {
+      ar: 'وافر الشكر والتقدير لإسهامكم العلمي المتميز في ترسيخ أسس الصحافة المتخصصة بشقّيها المطبوع والإلكتروني، وتنمية مهارتنا في المعالجة الدقيقة للملفات القطاعية والموضوعية.',
+      zgh_tifinagh: 'ⵜⴰⵏⵎⵎⵉⵔⵜ ⵖⴼ ⵓⵙⵍⵎⴷ ⵏ ⵜⵖⴰⵎⵙⴰ ⵜⵓⵙⵍⵉⴳⵜ ⵜⴰⵎⴰⴳⵏⵓⵜ ⴷ ⵜⴰⵍⵉⴽⵜⵕⵓⵏⵉⵜ.',
+      zgh_latin: 'Tanemmirt ɣef uselmed-nwen deg tɣamsa tuzzigt yettwarin d taliktrunit.',
+      en: 'Warm gratitude for your dedicated guidance in specialized print and electronic journalism, strengthening our analytical rigor across thematic beats and in-depth reporting.',
+      fr: 'Toute notre gratitude pour votre enseignement éclairé en presse spécialisée écrite et électronique, qui a renforcé notre rigueur dans le traitement des dossiers thématiques.',
+      zh: '衷心感谢您在专业纸质与电子新闻教学中的悉心指导，提升了我们在专题领域深度采编与精准报道方面的专业素养。',
+      es: 'Sincero agradecimiento por su valiosa enseñanza en periodismo especializado impreso y electrónico, fortaleciendo nuestro rigor en la cobertura temática.',
+      tr: 'Uzmanlık alanına dayalı basılı ve elektronik gazetecilikteki değerli rehberliğinizle tematik dosya ve derinlemesine habercilik becerilerimizi geliştirdiğiniz için teşekkür ederiz.',
+    },
+  },
+  {
+    id: 'mesili',
+    name: {
+      ar: 'الأستاذة لامية مسيلي',
+      zgh_tifinagh: 'ⵜ. ⵍⴰⵎⵢⴰ ⵎⵙⵉⵍⵉ',
+      zgh_latin: 'Prof. Lamia Mesili',
+      en: 'Prof. Lamia Mesili',
+      fr: 'Pr Lamia Mesili',
+      zh: '拉米娅·梅西利 教授 (Prof. Lamia Mesili)',
+      es: 'Prof. Lamia Mesili',
+      tr: 'Prof. Lamia Mesili',
+    },
+    academicTitle: {
+      ar: 'أستاذة مقياس — كلية علوم الإعلام والاتصال والسمعي البصري',
+      zgh_tifinagh: 'ⵜⴰⵙⵍⵎⴰⴷⵜ — ⵜⴰⵖⵉⵡⴰⵏⵜ ⵏ ⵜⵓⵙⵙⵏⵉⵡⵉⵏ ⵏ ⵉⵙⴰⵍⵏ',
+      zgh_latin: 'Taselmadt — Taɣiwant n Tussniwin n Yisallen',
+      en: 'Course Professor — Faculty of Information, Communication and Audiovisual Sciences',
+      fr: 'Professeure de matière — Faculté des Sciences de l’Information, de la Communication et de l’Audiovisuel',
+      zh: '信息、传播与视听科学学院 课程主讲教授',
+      es: 'Profesora de asignatura — Ciencias de la Información, Comunicación y Audiovisual',
+      tr: 'Ders Öğretim Üyesi — Enformasyon, İletişim ve Görsel-İşitsel Bilimler Fakültesi',
+    },
+    courseTaught: {
+      ar: 'مقياس: اللغة الإنجليزية',
+      zgh_tifinagh: 'ⴰⵙⴰⵔⴰⴳ: ⵜⵓⵜⵍⴰⵢⵜ ⵜⴰⵏⴳⵍⵉⵣⵉⵜ',
+      zgh_latin: 'Tamazirt: Tutlayt tanglizit',
+      en: 'Course: English Language',
+      fr: 'Matière : Langue anglaise',
+      zh: '主讲课程：英语',
+      es: 'Asignatura: Lengua Inglesa',
+      tr: 'Ders: İngilizce',
+    },
+    gratitudeNote: {
+      ar: 'أسمى عبارات الشكر والامتنان لجهودكم القيّمة في تعزيز قدراتنا اللغوية والتواصلية باللغة الإنجليزية، وفتح آفاقنا على المصادر والممارسات الإعلامية الدولية.',
+      zgh_tifinagh: 'ⵜⴰⵏⵎⵎⵉⵔⵜ ⵖⴼ ⵓⵙⵍⵎⴷ ⵏ ⵜⵓⵜⵍⴰⵢⵜ ⵜⴰⵏⴳⵍⵉⵣⵉⵜ ⴷ ⵓⵎⵢⴰⵡⴰⴹ ⴰⴳⵔⴰⵖⵍⴰⵏ.',
+      zgh_latin: 'Tanemmirt ɣef uselmed n tutlayt tanglizit d usnerni n tzemmar-nneɣ deg umyawaḍ.',
+      en: 'Heartfelt thanks for your inspiring teaching in English language skills, empowering us to engage confidently with global media sources and international journalism.',
+      fr: 'Profonde reconnaissance pour votre enseignement de la langue anglaise, qui nous a permis d’enrichir nos compétences communicationnelles et de nous ouvrir aux médias internationaux.',
+      zh: '诚挚感谢您在英语教学中的倾心付出，帮助我们提升了跨文化沟通能力，并自信地对接国际新闻信源与媒体实践。',
+      es: 'Profundo agradecimiento por su inspiradora enseñanza del idioma inglés, permitiéndonos interactuar con seguridad con fuentes y medios internacionales.',
+      tr: 'İngilizce dil becerilerimizi geliştirerek uluslararası medya kaynakları ve küresel habercilikle güvenle buluşmamızı sağlayan değerli katkılarınız için teşekkür ederiz.',
     },
   },
 ];

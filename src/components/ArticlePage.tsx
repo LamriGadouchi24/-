@@ -33,6 +33,7 @@ import {
   ReadingComfortTheme,
   UserAccount,
 } from '../types/news';
+import { safeGetHref, safeJsonFetch } from '../utils/safeBrowser';
 import { ArticleMedia } from './ArticleMedia';
 import { AudiovisualPlayer } from './AudiovisualPlayer';
 import { NewsCard } from './NewsCard';
@@ -128,14 +129,13 @@ export function ArticlePage({
       setSpeaking(false);
     }
 
-    fetch(`/api/comments/${article.id}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data.comments)) {
-          setComments(data.comments);
+    safeJsonFetch<{ comments?: CommentItem[] }>(`/api/comments/${article.id}`).then(
+      (res) => {
+        if (res.ok && Array.isArray(res.data?.comments)) {
+          setComments(res.data.comments);
         }
-      })
-      .catch(() => {});
+      }
+    );
   }, [article.id, savedProgressPct]);
 
   useEffect(() => {
@@ -175,8 +175,10 @@ export function ArticlePage({
   };
 
   const handleCopyLink = () => {
-    const url = window.location.href;
-    navigator.clipboard?.writeText(url).catch(() => {});
+    const url = safeGetHref();
+    if (url) {
+      navigator.clipboard?.writeText(url).catch(() => {});
+    }
     setCopied(true);
     onNotify(ext.toastCopied);
     setTimeout(() => setCopied(false), 2000);
@@ -188,7 +190,7 @@ export function ArticlePage({
         await navigator.share({
           title: loc.title,
           text: loc.subheadline,
-          url: window.location.href,
+          url: safeGetHref(),
         });
         return;
       } catch {
@@ -271,7 +273,7 @@ export function ArticlePage({
       .join('\n');
 
     try {
-      const res = await fetch('/api/summarize', {
+      const res = await safeJsonFetch<{ summary?: string }>('/api/summarize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -280,12 +282,14 @@ export function ArticlePage({
           language,
         }),
       });
-      const data = await res.json();
-      setSummaryText(data.summary || loc.subheadline);
-    } catch {
-      setSummaryText(
-        loc.editorialAnatomy.keyTakeaways.map((k) => `• ${k}`).join('\n')
-      );
+      if (res.ok && res.data?.summary) {
+        setSummaryText(res.data.summary);
+      } else {
+        setSummaryText(
+          loc.editorialAnatomy.keyTakeaways.map((k) => `• ${k}`).join('\n') ||
+            loc.subheadline
+        );
+      }
     } finally {
       setSummaryLoading(false);
     }
@@ -296,21 +300,21 @@ export function ArticlePage({
     if (!commentBody.trim() || postingComment) return;
     setPostingComment(true);
     try {
-      const res = await fetch(`/api/comments/${article.id}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          author: commentAuthor.trim() || user?.name || 'Madar Reader',
-          body: commentBody.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (data.comment) {
-        setComments((prev) => [data.comment, ...prev]);
+      const res = await safeJsonFetch<{ comment?: CommentItem }>(
+        `/api/comments/${article.id}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            author: commentAuthor.trim() || user?.name || 'Madar Reader',
+            body: commentBody.trim(),
+          }),
+        }
+      );
+      if (res.ok && res.data?.comment) {
+        setComments((prev) => [res.data!.comment!, ...prev]);
         setCommentBody('');
       }
-    } catch {
-      // ignore network error
     } finally {
       setPostingComment(false);
     }

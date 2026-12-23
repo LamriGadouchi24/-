@@ -7,6 +7,7 @@ import {
 } from '../config/site';
 import { UI_TRANSLATIONS } from '../config/i18n';
 import { JournalisticFormat, LanguageCode } from '../types/news';
+import { safeJsonFetch } from '../utils/safeBrowser';
 
 interface JournalismStudioSectionProps {
   language: LanguageCode;
@@ -36,49 +37,46 @@ export function JournalismStudioSection({
   const [subscribed, setSubscribed] = useState(false);
 
   useEffect(() => {
-    fetch('/api/polls')
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data.options)) {
-          setPollOptions(
-            data.options.map((opt: PollOption) => {
-              const mapFmt: Record<string, JournalisticFormat> = {
-                story: 'القصة الصحفية الإلكترونية',
-                report: 'التقرير الإلكتروني',
-                investigation: 'التحقيق الاستقصائي',
-                news: 'الخبر الإلكتروني',
-              };
-              const fmt = mapFmt[opt.id];
-              return {
-                ...opt,
-                label: fmt ? t.formats[fmt] : opt.label,
-              };
-            })
-          );
-        }
-      })
-      .catch(() => {});
+    safeJsonFetch<{ options?: PollOption[] }>('/api/polls').then((res) => {
+      if (!res.ok || !Array.isArray(res.data?.options)) return;
+      setPollOptions(
+        res.data.options.map((opt: PollOption) => {
+          const mapFmt: Record<string, JournalisticFormat> = {
+            story: 'القصة الصحفية الإلكترونية',
+            report: 'التقرير الإلكتروني',
+            investigation: 'التحقيق الاستقصائي',
+            news: 'الخبر الإلكتروني',
+          };
+          const fmt = mapFmt[opt.id];
+          return {
+            ...opt,
+            label: fmt ? t.formats[fmt] : opt.label,
+          };
+        })
+      );
+    });
   }, [language, t]);
 
   const handleVote = async (optionId: string) => {
     if (votedId) return;
     setVotedId(optionId);
-    try {
-      const res = await fetch('/api/polls/vote', {
+    const res = await safeJsonFetch<{ options?: PollOption[] }>(
+      '/api/polls/vote',
+      {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ optionId }),
-      });
-      const data = await res.json();
-      if (Array.isArray(data.options)) {
-        setPollOptions((prev) =>
-          prev.map((p) => {
-            const match = data.options.find((d: PollOption) => d.id === p.id);
-            return match ? { ...p, votes: match.votes } : p;
-          })
-        );
       }
-    } catch {
+    );
+    if (res.ok && Array.isArray(res.data?.options)) {
+      const updated = res.data.options;
+      setPollOptions((prev) =>
+        prev.map((p) => {
+          const match = updated.find((d: PollOption) => d.id === p.id);
+          return match ? { ...p, votes: match.votes } : p;
+        })
+      );
+    } else {
       setPollOptions((prev) =>
         prev.map((p) => (p.id === optionId ? { ...p, votes: p.votes + 1 } : p))
       );

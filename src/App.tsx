@@ -33,6 +33,12 @@ import { LiveBroadcastModal } from './components/LiveBroadcastModal';
 import { NowLiveBar } from './components/NowLiveBar';
 import { PublishArticlePage } from './components/PublishArticlePage';
 import { ReadingListDrawer } from './components/ReadingListDrawer';
+import {
+  safeGetHash,
+  safeJsonFetch,
+  safeSetHash,
+  safeStorage,
+} from './utils/safeBrowser';
 
 const DEFAULT_SITE_OVERRIDES: SiteOverrides = {
   deletedArticleIds: [],
@@ -47,10 +53,10 @@ const DEFAULT_PREFS: ReaderPreferences = {
 };
 
 function getSessionId(): string {
-  const existing = localStorage.getItem('madar_session_id');
+  const existing = safeStorage.getItem('madar_session_id');
   if (existing) return existing;
   const created = `sess-${Math.random().toString(36).slice(2, 10)}`;
-  localStorage.setItem('madar_session_id', created);
+  safeStorage.setItem('madar_session_id', created);
   return created;
 }
 
@@ -109,7 +115,7 @@ function serializeRouteToHash(route: RoutePage): string {
 
 export function App() {
   const [language, setLanguage] = useState<LanguageCode>(() => {
-    const saved = localStorage.getItem('madar_lang') as LanguageCode | null;
+    const saved = safeStorage.getItem('madar_lang') as LanguageCode | null;
     if (saved && LANGUAGE_OPTIONS.some((o) => o.code === saved)) {
       return saved;
     }
@@ -117,21 +123,21 @@ export function App() {
   });
 
   const [comfortTheme, setComfortTheme] = useState<ReadingComfortTheme>(() => {
-    const saved = localStorage.getItem('madar_comfort_theme');
+    const saved = safeStorage.getItem('madar_comfort_theme');
     if (saved === 'dark' || saved === 'sepia' || saved === 'light') return saved;
-    return localStorage.getItem('madar_theme') === 'dark' ? 'dark' : 'light';
+    return safeStorage.getItem('madar_theme') === 'dark' ? 'dark' : 'light';
   });
 
   const [fontScale, setFontScale] = useState<'sm' | 'md' | 'lg'>('md');
   const [lineSpacing, setLineSpacing] = useState<LineSpacingMode>(() => {
-    const saved = localStorage.getItem('madar_line_spacing');
+    const saved = safeStorage.getItem('madar_line_spacing');
     if (saved === 'compact' || saved === 'normal' || saved === 'relaxed') return saved;
     return 'normal';
   });
   const [focusMode, setFocusMode] = useState(false);
 
   const [route, setRoute] = useState<RoutePage>(() =>
-    parseHashToRoute(window.location.hash)
+    parseHashToRoute(safeGetHash())
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [searchTriggerTick, setSearchTriggerTick] = useState(0);
@@ -146,7 +152,7 @@ export function App() {
 
   const [savedIds, setSavedIds] = useState<string[]>(() => {
     try {
-      const raw = localStorage.getItem('madar_saved_ids');
+      const raw = safeStorage.getItem('madar_saved_ids');
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -155,7 +161,7 @@ export function App() {
 
   const [readerPrefs, setReaderPrefs] = useState<ReaderPreferences>(() => {
     try {
-      const raw = localStorage.getItem('madar_reader_prefs');
+      const raw = safeStorage.getItem('madar_reader_prefs');
       return raw ? { ...DEFAULT_PREFS, ...JSON.parse(raw) } : DEFAULT_PREFS;
     } catch {
       return DEFAULT_PREFS;
@@ -164,7 +170,7 @@ export function App() {
 
   const [readProgress, setReadProgress] = useState<Record<string, number>>(() => {
     try {
-      const raw = localStorage.getItem('madar_read_progress');
+      const raw = safeStorage.getItem('madar_read_progress');
       return raw ? JSON.parse(raw) : {};
     } catch {
       return {};
@@ -179,11 +185,11 @@ export function App() {
   const toastTimerRef = useRef<number | null>(null);
 
   const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem('madar_auth_token')
+    safeStorage.getItem('madar_auth_token')
   );
   const [user, setUser] = useState<UserAccount | null>(() => {
     try {
-      const raw = localStorage.getItem('madar_auth_user');
+      const raw = safeStorage.getItem('madar_auth_user');
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -203,23 +209,26 @@ export function App() {
   }, []);
 
   const refreshArticles = useCallback(() => {
-    fetch('/api/articles')
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data.articles)) {
-          setCustomArticles(data.articles.map(hydrateCustomArticle));
-        }
-        if (data.overrides && typeof data.overrides === 'object') {
-          setArticleOverrides(data.overrides);
-        }
-        if (data.siteOverrides && typeof data.siteOverrides === 'object') {
-          setSiteOverrides({
-            ...DEFAULT_SITE_OVERRIDES,
-            ...data.siteOverrides,
-          });
-        }
-      })
-      .catch(() => {});
+    safeJsonFetch<{
+      articles?: Parameters<typeof hydrateCustomArticle>[0][];
+      overrides?: Record<string, Partial<Article>>;
+      siteOverrides?: Partial<SiteOverrides>;
+    }>('/api/articles').then((res) => {
+      if (!res.ok || !res.data) return;
+      const data = res.data;
+      if (Array.isArray(data.articles)) {
+        setCustomArticles(data.articles.map(hydrateCustomArticle));
+      }
+      if (data.overrides && typeof data.overrides === 'object') {
+        setArticleOverrides(data.overrides);
+      }
+      if (data.siteOverrides && typeof data.siteOverrides === 'object') {
+        setSiteOverrides({
+          ...DEFAULT_SITE_OVERRIDES,
+          ...data.siteOverrides,
+        });
+      }
+    });
   }, []);
 
   // Merge custom + static articles with CMS overrides, deletion filters & hero pin
@@ -261,7 +270,7 @@ export function App() {
       LANGUAGE_OPTIONS[2];
     document.documentElement.setAttribute('dir', opt.dir);
     document.documentElement.setAttribute('lang', language);
-    localStorage.setItem('madar_lang', language);
+    safeStorage.setItem('madar_lang', language);
   }, [language]);
 
   // Sync reading comfort theme classes (light / sepia / dark)
@@ -272,18 +281,18 @@ export function App() {
     } else if (comfortTheme === 'sepia') {
       document.documentElement.classList.add('comfort-sepia');
     }
-    localStorage.setItem('madar_comfort_theme', comfortTheme);
-    localStorage.setItem('madar_theme', comfortTheme === 'dark' ? 'dark' : 'light');
+    safeStorage.setItem('madar_comfort_theme', comfortTheme);
+    safeStorage.setItem('madar_theme', comfortTheme === 'dark' ? 'dark' : 'light');
   }, [comfortTheme]);
 
   useEffect(() => {
-    localStorage.setItem('madar_line_spacing', lineSpacing);
+    safeStorage.setItem('madar_line_spacing', lineSpacing);
   }, [lineSpacing]);
 
   // Listen to browser Back/Forward hash navigation
   useEffect(() => {
     const onHash = () => {
-      setRoute(parseHashToRoute(window.location.hash));
+      setRoute(parseHashToRoute(safeGetHash()));
       setFocusMode(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
@@ -299,22 +308,19 @@ export function App() {
   // Verify token session on boot
   useEffect(() => {
     if (!token) return;
-    fetch('/api/auth/me', {
+    safeJsonFetch<{ user?: UserAccount }>('/api/auth/me', {
       headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.user) {
-          setUser(data.user);
-          localStorage.setItem('madar_auth_user', JSON.stringify(data.user));
-        } else {
-          setToken(null);
-          setUser(null);
-          localStorage.removeItem('madar_auth_token');
-          localStorage.removeItem('madar_auth_user');
-        }
-      })
-      .catch(() => {});
+    }).then((res) => {
+      if (res.ok && res.data?.user) {
+        setUser(res.data.user);
+        safeStorage.setItem('madar_auth_user', JSON.stringify(res.data.user));
+      } else if (res.status === 401 || res.status === 403) {
+        setToken(null);
+        setUser(null);
+        safeStorage.removeItem('madar_auth_token');
+        safeStorage.removeItem('madar_auth_user');
+      }
+    });
   }, [token]);
 
   const navigate = useCallback((nextPage: RoutePage) => {
@@ -323,9 +329,7 @@ export function App() {
       setFocusMode(false);
     }
     const nextHash = serializeRouteToHash(nextPage);
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
-    }
+    safeSetHash(nextHash);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -406,7 +410,7 @@ export function App() {
       const next = removing
         ? prev.filter((item) => item !== id)
         : [id, ...prev];
-      localStorage.setItem('madar_saved_ids', JSON.stringify(next));
+      safeStorage.setItem('madar_saved_ids', JSON.stringify(next));
       notify(removing ? ext.toastRemoved : ext.toastSaved);
       if (!removing) {
         fetch('/api/analytics/track', {
@@ -421,12 +425,12 @@ export function App() {
 
   const clearSaved = () => {
     setSavedIds([]);
-    localStorage.setItem('madar_saved_ids', '[]');
+    safeStorage.setItem('madar_saved_ids', '[]');
   };
 
   const handleUpdatePrefs = (next: ReaderPreferences) => {
     setReaderPrefs(next);
-    localStorage.setItem('madar_reader_prefs', JSON.stringify(next));
+    safeStorage.setItem('madar_reader_prefs', JSON.stringify(next));
     notify(ext.toastFollowUpdated);
   };
 
@@ -445,7 +449,7 @@ export function App() {
     setReadProgress((prev) => {
       if ((prev[articleId] || 0) >= pct && pct < 100) return prev;
       const next = { ...prev, [articleId]: pct };
-      localStorage.setItem('madar_read_progress', JSON.stringify(next));
+      safeStorage.setItem('madar_read_progress', JSON.stringify(next));
       return next;
     });
   }, []);
@@ -453,15 +457,15 @@ export function App() {
   const handleAuthenticated = (acc: UserAccount, authToken: string) => {
     setUser(acc);
     setToken(authToken);
-    localStorage.setItem('madar_auth_user', JSON.stringify(acc));
-    localStorage.setItem('madar_auth_token', authToken);
+    safeStorage.setItem('madar_auth_user', JSON.stringify(acc));
+    safeStorage.setItem('madar_auth_token', authToken);
   };
 
   const handleLogout = () => {
     setUser(null);
     setToken(null);
-    localStorage.removeItem('madar_auth_user');
-    localStorage.removeItem('madar_auth_token');
+    safeStorage.removeItem('madar_auth_user');
+    safeStorage.removeItem('madar_auth_token');
     if (route.type === 'publish' || route.type === 'studio') {
       navigate({ type: 'home' });
     }

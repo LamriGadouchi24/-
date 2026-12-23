@@ -38,6 +38,7 @@ import {
   SiteOverrides,
   UserAccount,
 } from '../types/news';
+import { safeJsonFetch } from '../utils/safeBrowser';
 
 interface EditorialStudioPageProps {
   language: LanguageCode;
@@ -118,6 +119,7 @@ export function EditorialStudioPage({
   });
   const [newsletterCount, setNewsletterCount] = useState(0);
   const [statusMsg, setStatusMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   // Rich Editor & 8-Language Sync state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -151,25 +153,39 @@ export function EditorialStudioPage({
 
   const loadCmsState = () => {
     if (!token || !isAuthorized) return;
-    fetch('/api/cms/state', {
+    safeJsonFetch<{
+      communityArticles?: any[];
+      comments?: CmsCommentRow[];
+      analytics?: AnalyticsState;
+      newsletterCount?: number;
+    }>('/api/cms/state', {
       headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data.communityArticles)) {
-          setCmsQueue(data.communityArticles);
+    }).then((res) => {
+      if (!res.ok || !res.data) {
+        if (res.error) {
+          setErrorMsg(
+            language === 'ar'
+              ? 'تعذّر تحديث بيانات غرفة التحرير مؤقتاً.'
+              : 'Could not refresh newsroom data right now.'
+          );
         }
-        if (Array.isArray(data.comments)) {
-          setComments(data.comments);
-        }
-        if (data.analytics) {
-          setAnalytics(data.analytics);
-        }
-        if (typeof data.newsletterCount === 'number') {
-          setNewsletterCount(data.newsletterCount);
-        }
-      })
-      .catch(() => {});
+        return;
+      }
+      setErrorMsg('');
+      const data = res.data;
+      if (Array.isArray(data.communityArticles)) {
+        setCmsQueue(data.communityArticles);
+      }
+      if (Array.isArray(data.comments)) {
+        setComments(data.comments);
+      }
+      if (data.analytics) {
+        setAnalytics(data.analytics);
+      }
+      if (typeof data.newsletterCount === 'number') {
+        setNewsletterCount(data.newsletterCount);
+      }
+    });
   };
 
   useEffect(() => {
@@ -279,8 +295,11 @@ export function EditorialStudioPage({
     if (!src.title.trim()) return;
     setSyncingLangs(true);
     setStatusMsg('');
+    setErrorMsg('');
     try {
-      const res = await fetch('/api/cms/translate-article', {
+      const res = await safeJsonFetch<{
+        translations?: Partial<Record<LanguageCode, DraftLangFields>>;
+      }>('/api/cms/translate-article', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -294,16 +313,20 @@ export function EditorialStudioPage({
           sourceLang: editorLangTab,
         }),
       });
-      const data = await res.json();
-      if (res.ok && data.translations) {
+      if (res.ok && res.data?.translations) {
         setLangPack((prev) => ({
           ...prev,
-          ...data.translations,
+          ...res.data!.translations,
         }));
         setStatusMsg(ext.syncDone);
+      } else {
+        setErrorMsg(
+          res.error ||
+            (language === 'ar'
+              ? 'تعذّرت المزامنة الآلية للغات حالياً.'
+              : 'Automatic language sync is temporarily unavailable.')
+        );
       }
-    } catch {
-      // ignore error
     } finally {
       setSyncingLangs(false);
     }
@@ -408,6 +431,7 @@ export function EditorialStudioPage({
     };
 
     try {
+      setErrorMsg('');
       const url = editingId
         ? `/api/cms/articles/${editingId}`
         : '/api/articles';
@@ -427,10 +451,30 @@ export function EditorialStudioPage({
         loadCmsState();
         onRefreshData();
         setActiveTab('articles');
+      } else {
+        setErrorMsg(
+          language === 'ar'
+            ? 'تعذّر حفظ المقال حالياً.'
+            : 'Could not save the article right now.'
+        );
       }
+    } catch {
+      setErrorMsg(
+        language === 'ar'
+          ? 'خطأ في الاتصال أثناء حفظ المقال.'
+          : 'Network error while saving the article.'
+      );
     } finally {
       setSavingArticle(false);
     }
+  };
+
+  const showActionError = () => {
+    setErrorMsg(
+      language === 'ar'
+        ? 'تعذّر إتمام الإجراء بسبب انقطاع الاتصال بالخادم.'
+        : 'Action could not be completed due to a connection issue.'
+    );
   };
 
   const quickToggleArticleFlag = async (
@@ -438,50 +482,76 @@ export function EditorialStudioPage({
     flag: 'isBreaking' | 'isNowUpdate' | 'isLead'
   ) => {
     if (!token) return;
-    if (flag === 'isLead') {
-      await fetch('/api/cms/site-controls', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ leadArticleId: art.id }),
-      });
-    } else {
-      await fetch(`/api/cms/articles/${art.id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ [flag]: !art[flag] }),
-      });
+    try {
+      setErrorMsg('');
+      const res =
+        flag === 'isLead'
+          ? await fetch('/api/cms/site-controls', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ leadArticleId: art.id }),
+            })
+          : await fetch(`/api/cms/articles/${art.id}`, {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+              },
+              body: JSON.stringify({ [flag]: !art[flag] }),
+            });
+      if (!res.ok) {
+        showActionError();
+        return;
+      }
+      onRefreshData();
+    } catch {
+      showActionError();
     }
-    onRefreshData();
   };
 
   const handleDeleteArticle = async (id: string) => {
     if (!token || !isStaff) return;
-    await fetch(`/api/cms/articles/${id}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    loadCmsState();
-    onRefreshData();
+    try {
+      setErrorMsg('');
+      const res = await fetch(`/api/cms/articles/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        showActionError();
+        return;
+      }
+      loadCmsState();
+      onRefreshData();
+    } catch {
+      showActionError();
+    }
   };
 
   const handleWorkflowStatus = async (id: string, status: ArticleStatus) => {
     if (!token || !isStaff) return;
-    await fetch(`/api/cms/articles/${id}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ status }),
-    });
-    loadCmsState();
-    onRefreshData();
+    try {
+      setErrorMsg('');
+      const res = await fetch(`/api/cms/articles/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        showActionError();
+        return;
+      }
+      loadCmsState();
+      onRefreshData();
+    } catch {
+      showActionError();
+    }
   };
 
   const handleCommentAction = async (
@@ -490,15 +560,24 @@ export function EditorialStudioPage({
     action: 'approve' | 'hide' | 'delete'
   ) => {
     if (!token || !isStaff) return;
-    await fetch(`/api/cms/comments/${articleId}/${commentId}`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ action }),
-    });
-    loadCmsState();
+    try {
+      setErrorMsg('');
+      const res = await fetch(`/api/cms/comments/${articleId}/${commentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ action }),
+      });
+      if (!res.ok) {
+        showActionError();
+        return;
+      }
+      loadCmsState();
+    } catch {
+      showActionError();
+    }
   };
 
   const handleUpdateEcon = async (
@@ -519,16 +598,22 @@ export function EditorialStudioPage({
       },
     };
     onUpdateSiteOverrides(nextOverrides);
-    await fetch('/api/cms/site-controls', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        economicOverrides: nextOverrides.economicOverrides,
-      }),
-    });
+    try {
+      setErrorMsg('');
+      const res = await fetch('/api/cms/site-controls', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          economicOverrides: nextOverrides.economicOverrides,
+        }),
+      });
+      if (!res.ok) showActionError();
+    } catch {
+      showActionError();
+    }
   };
 
   const handleToggleHotspot = async (country: string) => {
@@ -545,16 +630,22 @@ export function EditorialStudioPage({
       },
     };
     onUpdateSiteOverrides(nextOverrides);
-    await fetch('/api/cms/site-controls', {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        mapHotspotOverrides: nextOverrides.mapHotspotOverrides,
-      }),
-    });
+    try {
+      setErrorMsg('');
+      const res = await fetch('/api/cms/site-controls', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          mapHotspotOverrides: nextOverrides.mapHotspotOverrides,
+        }),
+      });
+      if (!res.ok) showActionError();
+    } catch {
+      showActionError();
+    }
   };
 
   const topViewedArticles = [...articles]
@@ -627,6 +718,22 @@ export function EditorialStudioPage({
         <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" />
           <span>{statusMsg}</span>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2"
+        >
+          <span>{errorMsg}</span>
+          <button
+            type="button"
+            onClick={() => setErrorMsg('')}
+            className="text-amber-700 dark:text-amber-300 hover:underline cursor-pointer"
+          >
+            {language === 'ar' ? 'إغلاق' : 'Dismiss'}
+          </button>
         </div>
       )}
 
