@@ -115,8 +115,8 @@ export function AuthModal({
   const [requestedRole, setRequestedRole] = useState<'reader' | 'pending_contributor'>('reader');
   const [affiliation, setAffiliation] = useState('');
 
-  // OTP state (6 discrete inputs)
-  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  // OTP state (7 discrete inputs)
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '', '']);
   const [otpChannel, setOtpChannel] = useState<OtpChannel>('email');
   const [otpTarget, setOtpTarget] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
@@ -231,7 +231,7 @@ export function AuthModal({
         if (isEmailUnverifiedError(signInErr.message)) {
           setOtpChannel('email');
           setOtpTarget(email.trim());
-          setOtpDigits(['', '', '', '', '', '']);
+          setOtpDigits(['', '', '', '', '', '', '']);
           setMode('verify_otp');
           setInfoMsg(mapAuthError(signInErr.message, language));
           setResendCooldown(0);
@@ -293,7 +293,7 @@ export function AuthModal({
         } else {
           setOtpChannel('sms');
           setOtpTarget(formattedPhone);
-          setOtpDigits(['', '', '', '', '', '']);
+          setOtpDigits(['', '', '', '', '', '', '']);
           setResendCooldown(60);
           setInfoMsg(copy.otpSentBanner(formattedPhone));
           setMode('verify_otp');
@@ -342,7 +342,7 @@ export function AuthModal({
       // Standard live Supabase Email OTP verification flow
       setOtpChannel('email');
       setOtpTarget(email.trim());
-      setOtpDigits(['', '', '', '', '', '']);
+      setOtpDigits(['', '', '', '', '', '', '']);
       setResendCooldown(60);
       setInfoMsg(copy.otpSentBanner(email.trim()));
       setMode('verify_otp');
@@ -364,17 +364,17 @@ export function AuthModal({
       return;
     }
 
-    // Support pasting full 6-digit code in any box
+    // Support pasting full 7-digit code in any box
     if (clean.length > 1) {
-      const slice = clean.slice(0, 6).split('');
+      const slice = clean.slice(0, 7).split('');
       setOtpDigits((prev) => {
         const next = [...prev];
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 7; i++) {
           next[i] = slice[i] || '';
         }
         return next;
       });
-      const focusIdx = Math.min(5, slice.length - 1);
+      const focusIdx = Math.min(6, slice.length - 1);
       otpRefs.current[focusIdx]?.focus();
       return;
     }
@@ -384,7 +384,7 @@ export function AuthModal({
       next[index] = clean[0];
       return next;
     });
-    if (index < 5) {
+    if (index < 6) {
       otpRefs.current[index + 1]?.focus();
     }
   };
@@ -394,26 +394,26 @@ export function AuthModal({
       otpRefs.current[index - 1]?.focus();
     } else if (e.key === 'ArrowLeft' && index > 0) {
       otpRefs.current[index - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && index < 5) {
+    } else if (e.key === 'ArrowRight' && index < 6) {
       otpRefs.current[index + 1]?.focus();
     }
   };
 
   const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 7);
     if (!pasted) return;
     e.preventDefault();
-    const next = ['', '', '', '', '', ''];
+    const next = ['', '', '', '', '', '', ''];
     for (let i = 0; i < pasted.length; i++) next[i] = pasted[i];
     setOtpDigits(next);
-    otpRefs.current[Math.min(5, pasted.length - 1)]?.focus();
+    otpRefs.current[Math.min(6, pasted.length - 1)]?.focus();
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     clearFeedback();
     const token = otpDigits.join('');
-    if (token.length !== 6) {
+    if (token.length !== 7) {
       setError(copy.otpIncompleteError);
       return;
     }
@@ -1058,7 +1058,7 @@ export function AuthModal({
                 </div>
               </div>
 
-              <div dir="ltr" className="grid grid-cols-6 gap-2 sm:gap-3">
+              <div dir="ltr" className="grid grid-cols-7 gap-1.5 sm:gap-2.5">
                 {otpDigits.map((digit, idx) => (
                   <input
                     key={idx}
@@ -1068,20 +1068,20 @@ export function AuthModal({
                     type="text"
                     inputMode="numeric"
                     autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                    maxLength={6}
+                    maxLength={7}
                     value={digit}
                     onChange={(e) => handleOtpChange(idx, e.target.value)}
                     onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                     onPaste={handleOtpPaste}
                     aria-label={`OTP digit ${idx + 1}`}
-                    className="h-12 sm:h-14 text-center text-lg sm:text-xl font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:border-blue-700 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-600/25 tabular-nums"
+                    className="h-11 sm:h-14 text-center text-base sm:text-xl font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:border-blue-700 dark:focus:border-sky-400 focus:ring-2 focus:ring-sky-600/25 tabular-nums"
                   />
                 ))}
               </div>
 
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || otpDigits.join('').length !== 7}
                 className="w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-600 dark:bg-sky-600 dark:hover:bg-sky-500 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
               >
                 {loading ? (

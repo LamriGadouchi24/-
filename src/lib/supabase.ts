@@ -129,8 +129,8 @@ export function mapAuthError(
     if (isFr) return 'E-mail non vérifié. Veuillez saisir le code OTP envoyé à votre boîte.';
     if (isEs) return 'Correo aún no verificado. Introduce el código OTP recibido.';
     if (isTr) return 'E-posta henüz doğrulanmadı. Lütfen gönderilen OTP kodunu girin.';
-    if (isZh) return '邮箱尚未验证，请输入收到的 6 位 OTP 验证码。';
-    return 'Your email address is not verified yet. Please enter the 6-digit OTP code sent to you.';
+    if (isZh) return '邮箱尚未验证，请输入收到的 7 位 OTP 验证码。';
+    return 'Your email address is not verified yet. Please enter the 7-digit OTP code sent to you.';
   }
 
   if (isRateLimitError(rawMessage)) {
